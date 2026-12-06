@@ -1,0 +1,27 @@
+{
+  "name": "digital-journal-startup",
+  "version": "1.0.0",
+  "description": "",
+  "homepage": "https://github.com/kespino1/Digital-Journal-Startup#readme",
+  "bugs": {
+    "url": "https://github.com/kespino1/Digital-Journal-Startup/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/kespino1/Digital-Journal-Startup.git"
+  },
+  "license": "ISC",
+  "author": "",
+  "type": "module",
+  "main": "app.js",
+  "scripts": {
+    "start": "node app.js"
+  },
+  "dependencies": {
+    "bcrypt": "^6.0.0",
+    "express": "^5.3.0",
+    "express-handlebars": "^9.0.6",
+    "express-session": "^1.19.0",
+    "mongodb": "^7.9.1"
+  }
+}
