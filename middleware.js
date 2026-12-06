@@ -1,8 +1,9 @@
 
 export const requestLogger = (req, res, next) => {
-  // code here
+  let isAuthenticated = req.session.user ? true : false;
+  console.log("[" + new Date().toUTCString() + "] " + req.method + " " + req.path + (isAuthenticated ? " (Authenticated: " + req.session.user.accountRole + ")" : " (Not Authenticated)"));
+  next();
 };
-
 
 export const redirectIfAuthenticated = (req, res, next) => {
   // code here
