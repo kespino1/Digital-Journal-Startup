@@ -1,1 +1,21 @@
+<h1>Register</h1>
 
+{{#if error}}
+  <p class="error" role="alert">{{error}}</p>
+{{/if}}
+<p id="client-error" class="error" role="alert" hidden></p>
+
+<form id="register-form" action="/register" method="POST">
+  <label for="username">Username</label>
+  <input type="text" id="username" name="username" value="{{username}}" autocomplete="username" />
+
+  <label for="password">Password</label>
+  <input type="password" id="password" name="password" autocomplete="new-password" />
+
+  <label for="confirmPassword">Confirm Password</label>
+  <input type="password" id="confirmPassword" name="confirmPassword" autocomplete="new-password" />
+
+  <button type="submit">Register</button>
+</form>
+
+<p>Already have an account? <a href="/signin">Sign in</a></p>

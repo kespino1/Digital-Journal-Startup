@@ -1,2 +1,13 @@
+<h1>Digital Journal</h1>
+<p>
+  Create journals that feel personal to you: daily diaries, class notes, favorite songs of the month,
+  mood and hobby tracking, or anything else. Fill each page with text, images, and drawings, and
+  customize it with your own fonts, colors, and layouts.
+</p>
 
-<h1> Digital-Journal-Startup </h1>
+{{#if user}}
+  <p>Welcome back, {{user.username}}!</p>
+  <p><a href="/profile">Go to your profile</a> or <a href="/signout">sign out</a>.</p>
+{{else}}
+  <p><a href="/register">Create an account</a> or <a href="/signin">sign in</a> to start journaling.</p>
+{{/if}}
