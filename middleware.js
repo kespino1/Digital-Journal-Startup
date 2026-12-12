@@ -9,7 +9,6 @@ export const redirectIfAuthenticated = (req, res, next) => {
   // code here
 };
 
-
 export const requireAuthentication = (req, res, next) => {
   // code here
 };
