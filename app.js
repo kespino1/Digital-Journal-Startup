@@ -1,7 +1,7 @@
 
 import express from 'express';
 import exphbs from 'express-handlebars';
-import {requestLogger} from './middleware.js';
+import {requestLogger, exposeUser} from './middleware.js';
 import configRoutes from './routes/index.js';
 import session from 'express-session';
 
@@ -13,11 +13,11 @@ app.set('view engine', 'handlebars');
 
 app.use(express.urlencoded({ extended: true }));
 
-app.use(express.static('public'));
+app.use('/public', express.static('public'));
 
 app.use(
   session({
-    name: 'EventAuthState',
+    name: 'AuthState',
     secret: 'some secret string!',
     resave: false,
     saveUninitialized: false
@@ -25,6 +25,7 @@ app.use(
 );
 
 app.use(requestLogger);
+app.use(exposeUser);
 
 configRoutes(app);
 

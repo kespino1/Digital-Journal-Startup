@@ -1,1 +1,26 @@
+<h1>{{user.username}}'s Profile</h1>
 
+<section>
+  <h2>Change Password</h2>
+
+  {{#if passwordMessage}}
+    <p class="success" role="status">{{passwordMessage}}</p>
+  {{/if}}
+  {{#if passwordError}}
+    <p class="error" role="alert">{{passwordError}}</p>
+  {{/if}}
+  <p id="client-error" class="error" role="alert" hidden></p>
+
+  <form id="password-form" action="/profile/password" method="POST">
+    <label for="currentPassword">Current Password</label>
+    <input type="password" id="currentPassword" name="currentPassword" autocomplete="current-password" />
+
+    <label for="newPassword">New Password</label>
+    <input type="password" id="newPassword" name="newPassword" autocomplete="new-password" />
+
+    <label for="confirmNewPassword">Confirm New Password</label>
+    <input type="password" id="confirmNewPassword" name="confirmNewPassword" autocomplete="new-password" />
+
+    <button type="submit">Change Password</button>
+  </form>
+</section>

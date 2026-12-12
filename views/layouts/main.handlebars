@@ -1,6 +1,4 @@
 {{!-- Default layout inherited by the rendered Handlebars views. --}}
-{{!-- Do not forget your CSS and client-side validation script references. --}}
-{{!-- When a user is authenticated, pass displayPreferences to the rendered view/layout and use it to apply the selected background/text colors. --}}
 <!DOCTYPE html>
 <html lang="en">
   <head>
@@ -9,8 +7,23 @@
     <title>{{title}}</title>
     <link rel="stylesheet" href="/public/css/sitestyles.css" />
   </head>
-  <body {{#if displayPreferences}}style="background-color: {{displayPreferences.backgroundColor}}; color: {{displayPreferences.textColor}};"{{/if}}>
-    {{{body}}}
+  <body>
+    <header>
+      <nav aria-label="Main">
+        <a href="/">Digital Journal</a>
+        {{#if user}}
+          <span>Signed in as {{user.username}}</span>
+          <a href="/profile">Profile</a>
+          <a href="/signout">Sign Out</a>
+        {{else}}
+          <a href="/register">Register</a>
+          <a href="/signin">Sign In</a>
+        {{/if}}
+      </nav>
+    </header>
+    <main>
+      {{{body}}}
+    </main>
     <script src="/public/js/form_validate.js"></script>
   </body>
 </html>
