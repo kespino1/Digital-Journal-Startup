@@ -1,107 +1,130 @@
-import {ObjectId} from 'mongodb'
-import {journals, journalPages} from '../config/mongoCollections.js'
-import {checkId} from '../helpers.js'
-import {withStringIds} from './journals.js'
+import {ObjectId} from 'mongodb';
+import {pages} from '../config/mongoCollections.js';
+import {listOwnedJournals} from './journals.js';
 
 const queryString = (value, label) => {
-    if (value === undefined) return ''
-    if (typeof value !== 'string') throw `${label} must be text`
-    return value.trim()
-}
+  if (value === undefined) return '';
+  if (typeof value !== 'string') throw `${label} must be text`;
+  return value.trim();
+};
 
 const parseDate = (value, label) => {
-    if (!value) return null
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) throw `${label} must be a valid date`
+  if (!value) return null;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    throw `${label} must be a valid date`;
+  }
 
-    const date = new Date(`${value}T00:00:00.000Z`)
-    if (Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== value) throw `${label} must be a valid date`
+  const date = new Date(`${value}T00:00:00.000Z`);
+  if (Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== value) {
+    throw `${label} must be a valid date`;
+  }
 
-    return date
-}
+  return date;
+};
 
-const tagKey = (name) => name.trim().normalize('NFC').toLowerCase()
+const normalizeTagName = (name) => name.trim().normalize('NFC').toLowerCase();
+
+const escapeRegex = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 export const searchOwnedJournals = async (userId, input = {}) => {
-    const keyword = queryString(input.keyword, 'Keyword');
-    const from = queryString(input.from, 'Start date');
-    const to = queryString(input.to, 'End date');
-    const tag = queryString(input.tag, 'Tag');
+  const keyword = queryString(input.keyword, 'Keyword');
+  const from = queryString(input.from, 'Start date');
+  const to = queryString(input.to, 'End date');
+  const tag = queryString(input.tag, 'Tag');
 
-    const fromDate = parseDate(from, "fromDate")
-    const toDate = parseDate(to, "toDate")
+  const fromDate = parseDate(from, 'Start date');
+  const toDate = parseDate(to, 'End date');
 
-    if (fromDate && toDate && fromDate > toDate) throw "Start date must be on or before end date."
+  if (fromDate && toDate && fromDate > toDate) {
+    throw 'Start date must be on or before end date';
+  }
 
-    const ownerFilter = {
-        userId: new ObjectId(checkId(userId, 'UserID')),
-        deletedAt: null
-    }
-    
-    const filter = {...ownerFilter}
+  // This returns only the signed-in user's active journals.
+  const allJournals = await listOwnedJournals(userId);
+  const normalizedTag = normalizeTagName(tag);
+  const endExclusive = toDate
+    ? new Date(toDate.getTime() + 86400000)
+    : null;
 
-    if (fromDate || toDate) {
-        filter.createdAt = {}
-        if (fromDate) filter.createdAt.$gte = fromDate
-        if (toDate) filter.createdAt.$lt = new Date(toDate.getTime() + 86400000)    
-    }
+  // Apply date and tag filters before looking through page text.
+  const candidates = allJournals.filter((journal) => {
+    const matchesFrom = !fromDate || journal.createdAt >= fromDate;
+    const matchesTo = !endExclusive || journal.createdAt < endExclusive;
+    const matchesTag = !tag || (journal.tags ?? []).some(
+      (journalTag) =>
+        typeof journalTag.name === 'string' &&
+        normalizeTagName(journalTag.name) === normalizedTag
+    );
 
-    if (tag) {
-        filter['tags.name'] = {
-          $regex: `^${RegExp.escape(tag)}$`,
-          $options: 'i'
-        }
-    }
+    return matchesFrom && matchesTo && matchesTag;
+  });
 
-    const journalCollection = await journals()
-    
-    const [availableTagNames, journalDocs] = await Promise.all([
-        journalCollection.distinct('tags.name', ownerFilter),
-        journalCollection.find(filter).sort({createdAt: -1, _id: -1}).toArray()
-    ]);
+  let matchingJournals = candidates;
 
-    let matchingDocs = journalDocs
+  if (keyword) {
+    const escapedKeyword = escapeRegex(keyword);
+    const keywordRegex = new RegExp(escapedKeyword, 'i');
 
-    if (keyword){
-        const keywordRegex = new RegExp(RegExp.escape(keyword), 'i');
+    const titleAndDescriptionMatches = candidates.filter((journal) => {
+      const searchableText = `${journal.title} ${journal.description ?? ''}`;
+      return keywordRegex.test(searchableText);
+    });
 
-        const titleMatches = journalDocs.filter((journal) =>
-            keywordRegex.test(journal.title ?? '') || keywordRegex.test(journal.description ?? '')
-        )
-
-        const pages = await journalPages()
-        const pageMatches = journalDocs.length
-        ? await pages.find(
+    const pageCollection = await pages();
+    const pageMatches = candidates.length
+      ? await pageCollection.find(
           {
-            journalId: {$in: journalDocs.map((journal) => journal._id)},
-            pageElements: {
-              $elemMatch: {
-                type: 'text',
-                content: {$regex: escapedKeyword, $options: 'i'}
+            journalId: {
+              $in: candidates.map((journal) => new ObjectId(journal._id))
+            },
+            $or: [
+              {title: {$regex: escapedKeyword, $options: 'i'}},
+              {
+                elements: {
+                  $elemMatch: {
+                    type: 'text',
+                    content: {$regex: escapedKeyword, $options: 'i'}
+                  }
+                }
               }
-            }
+            ]
           },
           {projection: {journalId: 1}}
         ).toArray()
       : [];
-    }
 
-    const matchedIds = new Set([
-        ...titleMatches.map((journal) => journal._id.toString()),
-        ...pageMatches.map((page) => page.journalId.toString())
+    const matchingIds = new Set([
+      ...titleAndDescriptionMatches.map((journal) => journal._id),
+      ...pageMatches.map((page) => page.journalId.toString())
     ]);
-    
-    matchingDocs = journalDocs.filter((journal) => matchedIds.has(journal._id.toString()));
-  
-    const normalizedTag = tagKey(tag);
-    
-    return {
-      journals: matchingDocs.map(withStringIds),
-      filters: {keyword, from, to, tag},
-      tagOptions: [...new Set(
-        availableTagNames
-          .filter((name) => typeof name === 'string' && name.trim())
-          .map((name) => name.trim())
-      )].sort((a, b) => a.localeCompare(b))
-        .map((name) => ({name, selected: tagKey(name) === normalizedTag}))
+
+    matchingJournals = candidates.filter((journal) =>
+      matchingIds.has(journal._id)
+    );
+  }
+
+  // Offer tags from all the user's journals, even when other filters are active.
+  const tagNamesByKey = new Map();
+
+  for (const journal of allJournals) {
+    for (const journalTag of journal.tags ?? []) {
+      if (typeof journalTag.name !== 'string' || !journalTag.name.trim()) continue;
+
+      const name = journalTag.name.trim();
+      tagNamesByKey.set(normalizeTagName(name), name);
     }
-}
+  }
+
+  const tagOptions = [...tagNamesByKey.entries()]
+    .sort(([, nameA], [, nameB]) => nameA.localeCompare(nameB))
+    .map(([key, name]) => ({
+      name,
+      selected: key === normalizedTag
+    }));
+
+  return {
+    journals: matchingJournals,
+    filters: {keyword, from, to, tag},
+    tagOptions
+  };
+};

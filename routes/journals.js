@@ -1,32 +1,14 @@
 import { Router } from 'express';
 import {
-  addComment, createJournal, deleteJournal, deleteJournalComment, getReadableJournal, journalEditConflict, listOwnedJournals, updateJournal
+  addComment, createJournal, deleteJournal, deleteJournalComment, getReadableJournal, journalEditConflict, updateJournal
 } from '../data/journals.js';
 import { getAllJournalPermissions, getUserPermission, grantJournalEditing, updateUserPermission } from '../data/shareLink.js';
 import { getJournalVersions } from '../data/journalVersions.js';
 import { requireAuthentication } from '../middleware.js';
 import { loadJournalPages, registerPageRoutes } from './pages.js';
+import {searchOwnedJournals} from '../data/search.js';
 
 const router = Router();
-
-const queryString = (value, label) => {
-  if (value === undefined) return ''
-  if (typeof value !== 'string') throw `${label} must be text`
-  return value.trim()
-};
-
-const parseSearchDate = (value, label) => {
-  if (!value) return null
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) throw `${label} must be a valid date`
-
-  const date = new Date(`${value}T00:00:00.000Z`)
-
-  if (Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== value) throw `${label} must be a valid date`
-
-  return date
-};
-
-const normalizeTagName = (name) => name.trim().normalize('NFC').toLowerCase()
 
 const renderJournalError = (res, error) => {
   if (error === 'Comment not found') {
@@ -102,68 +84,20 @@ const requireJournalOwner = (req, res, next) => {
 
 router.route('/').get(async (req, res) => {
   try {
-    const query = req.query ?? {};
-    const keyword = queryString(query.keyword, 'Keyword');
-    const from = queryString(query.from, 'Start date');
-    const to = queryString(query.to, 'End date');
-    const tag = queryString(query.tag, 'Tag');
+    const result = await searchOwnedJournals(
+      req.session.user._id,
+      req.query ?? {}
+    );
 
-    const fromDate = parseSearchDate(from, 'Start date');
-    const toDate = parseSearchDate(to, 'End date');
-
-    if (fromDate && toDate && fromDate > toDate) {
-      throw 'Start date must be on or before end date';
-    }
-
-    const allJournals = await listOwnedJournals(req.session.user._id);
-    const keywordKey = keyword.toLocaleLowerCase();
-    const tagKey = normalizeTagName(tag);
-    const endExclusive = toDate
-      ? new Date(toDate.getTime() + 86400000)
-      : null;
-
-    const journals = allJournals.filter((journal) => {
-      const searchableText = `${journal.title} ${journal.description ?? ''}`
-        .toLocaleLowerCase();
-
-      const matchesKeyword =
-        !keyword || searchableText.includes(keywordKey);
-
-      const createdAt = journal.createdAt;
-      const matchesFrom = !fromDate || createdAt >= fromDate;
-      const matchesTo = !endExclusive || createdAt < endExclusive;
-
-      const matchesTag = !tag || (journal.tags ?? []).some(
-        (journalTag) => normalizeTagName(journalTag.name) === tagKey
-      );
-
-      return matchesKeyword && matchesFrom && matchesTo && matchesTag;
-    });
-
-    const tagNamesByKey = new Map();
-
-    for (const journal of allJournals) {
-      for (const journalTag of journal.tags ?? []) {
-        if (typeof journalTag.name !== 'string' || !journalTag.name.trim()) continue;
-
-        const name = journalTag.name.trim();
-        tagNamesByKey.set(normalizeTagName(name), name);
-      }
-    }
-    
-    const tagOptions = [...tagNamesByKey.values()]
-    .sort((a, b) => a.localeCompare(b))
-    .map((name) => ({
-      name,
-      selected: normalizeTagName(name) === tagKey
-    }));
-    
     return res.render('journal/index', {
       title: 'Your Journals',
-      journals,
-      filters: {keyword, from, to, tag},
-      hasFilters: Boolean(keyword || from || to || tag),
-      tagOptions
+      ...result,
+      hasFilters: Boolean(
+        result.filters.keyword ||
+        result.filters.from ||
+        result.filters.to ||
+        result.filters.tag
+      )
     });
   } catch (error) {
     return renderJournalError(res, error);

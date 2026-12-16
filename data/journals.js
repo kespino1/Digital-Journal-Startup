@@ -315,7 +315,7 @@ export const deleteJournal = async (userId, journalId) => {
   return {deleted: true};
 };
 
-const journalDateFormat = new Intl.DateTimeFormat('en-US', {dateStyle: 'medium'});
+const journalDateFormat = new Intl.DateTimeFormat('en-US', {dateStyle: 'medium', timeZone: 'UTC'});
 
 const normalizeTagName = (name) => name.trim().normalize('NFC').toLowerCase();
 
@@ -339,7 +339,7 @@ const buildJournalTags = (input, userId, existingTags = []) => {
 
   //normalized input tags
   const names = input.split(',')
-    .map((name) => name.trim().normalize('NFC'))
+    .map((name) => name.trim().normalize('NFC').toLowerCase())
     .filter(Boolean);
 
   if (names.length > 20) throw 'A journal can have at most 20 tags';
