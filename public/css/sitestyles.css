@@ -929,3 +929,76 @@ main .settings-delete a:hover {
     right: 4.15rem;
   }
 }
+
+  /* match authentication pages to the journal theme */
+body:not(.signed-in) {
+  --ink: #341f22;
+  --blue: #6a1025;
+  --spine: #8e354c;
+  --line: #dfcec5;
+  --tint: #f3e7e1;
+  --paper: #fdf8f2;
+  --background: #fbf6ef;
+  --muted: #72515a;
+}
+
+body:not(.signed-in) > header {
+  background: var(--background);
+  border-bottom: 1px solid var(--blue);
+}
+
+body:not(.signed-in) header a {
+  color: var(--blue);
+}
+
+body:not(.signed-in) .site-brand {
+  font-size: clamp(1.65rem, 3.5vw, 3rem);
+}
+
+body:not(.signed-in) main {
+  max-width: 30rem;
+  margin: 3rem auto;
+  padding: 2rem;
+  box-sizing: border-box;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+}
+
+body:not(.signed-in) h1 {
+  color: var(--blue);
+}
+
+body:not(.signed-in) form button {
+  width: 100%;
+}
+
+body:not(.signed-in) form input {
+  background: var(--background);
+}
+
+body:not(.signed-in) header a:focus-visible {
+  outline-color: var(--spine);
+}
+
+@media (max-width: 600px) {
+  body:not(.signed-in) main {
+    margin: 1.5rem 1rem;
+    padding: 1.25rem;
+  }
+}
+
+body:not(.signed-in) .accessibility-controls {
+  color: var(--muted);
+}
+
+body:not(.signed-in) .accessibility-controls button {
+  border-color: var(--spine);
+  color: var(--blue);
+}
+
+@media (max-width: 600px) {
+  body:not(.signed-in) main {
+    width: calc(100% - 2rem);
+  }
+}
