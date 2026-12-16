@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import {
-  addComment, createJournal, deleteJournal, deleteJournalComment, getReadableJournal, journalEditConflict, updateJournal
+  addComment, createJournal, deleteJournal, deleteJournalComment, getReadableJournal, journalCommentsClosed, journalEditConflict, updateJournal
 } from '../data/journals.js';
 import { getAllJournalPermissions, getUserPermission, grantJournalEditing, updateUserPermission } from '../data/shareLink.js';
 import { getJournalVersions } from '../data/journalVersions.js';
@@ -60,7 +60,7 @@ router.param('journalId', async (req, res, next, journalId) => {
     const journal = await getReadableJournal(userId, journalId, req.session.user.username);
     res.locals.journal = journal;
     res.locals.isOwner = journal.userId === userId;
-    res.locals.showComments = journal.privacy === 'public';
+    res.locals.showComments = journal.privacy === 'public' && journal.allowComments;
     if (res.locals.isOwner) {
       res.locals.canEditJournalPages = true;
     } else {
@@ -118,7 +118,7 @@ router.route('/new')
     }
   });
 
-const journalSettingsUrl = (journalId) => `/journals/${journalId}?settings=1`;
+const journalSettingsUrl = (journalId, section = '1') => `/journals/${journalId}?settings=${section}`;
 
 const renderJournal = async (req, res, status = 200, feedback = {}) => {
   const {journal, isOwner, canEditJournalPages} = res.locals;
@@ -137,10 +137,15 @@ const renderJournal = async (req, res, status = 200, feedback = {}) => {
       historyOpen: canEditJournalPages && ['1', 'saved', 'error'].includes(req.query.history),
       versionSaved: req.query.history === 'saved',
       versionSaveError: req.query.history === 'error',
-      settingsOpen: isOwner && (req.query.settings === '1' || status >= 400),
+      settingsOpen: isOwner && (['1', 'security'].includes(req.query.settings) || status >= 400),
+      securityOpen: req.query.settings === 'security',
+      securitySettings: {
+        publicSelected: journal.privacy === 'public',
+        commentsPublic: journal.allowComments,
+        editVersion: journal.editVersion
+      },
       settingsDetails: {
         title: journal.title,
-        publicSelected: journal.privacy === 'public',
         description: journal.description,
         tags: (journal.tags ?? []).map(({name}) => name).join(', '),
         editVersion: journal.editVersion
@@ -159,20 +164,38 @@ router.route('/:journalId/edit')
   .post(requireJournalOwner, async (req, res) => {
     const body = req.body || {};
 
+    const fromSecurity = body.fromSettings === 'security';
+
     try {
       const journal = await updateJournal(req.session.user._id, req.params.journalId, body);
-      return res.redirect(303, body.fromSettings === '1'
-        ? journalSettingsUrl(journal._id)
-        : `/journals/${journal._id}`);
+      const journalUrl = fromSecurity || body.fromSettings === '1'
+        ? journalSettingsUrl(journal._id, body.fromSettings)
+        : `/journals/${journal._id}`;
+      return res.redirect(303, journalUrl);
     } catch (error) {
-      if (body.fromSettings === '1' && typeof error === 'string' && error !== 'Journal not found') {
+      if ((fromSecurity || body.fromSettings === '1') && typeof error === 'string' && error !== 'Journal not found') {
         const conflict = error === journalEditConflict;
-        return renderJournal(req, res, conflict ? 409 : 400, {
+        const status = conflict ? 409 : 400;
+        if (fromSecurity) {
+          const {journal} = res.locals;
+          return renderJournal(req, res, status, {
+            securityOpen: true,
+            securityError: error,
+            securityConflict: conflict,
+            securitySettings: {
+              publicSelected: (body.privacy ?? journal.privacy) === 'public',
+              commentsPublic: body.commentsPrivacy === undefined
+                ? journal.allowComments
+                : body.commentsPrivacy === 'public',
+              editVersion: body.editVersion
+            }
+          });
+        }
+        return renderJournal(req, res, status, {
           detailsError: error,
           detailsConflict: conflict,
           settingsDetails: {
             title: typeof body.title === 'string' ? body.title : '',
-            publicSelected: (body.privacy ?? res.locals.journal.privacy) === 'public',
             description: typeof body.description === 'string' ? body.description : '',
             tags: typeof body.tags === 'string' ? body.tags : '',
             editVersion: body.editVersion
@@ -205,14 +228,17 @@ router.post(['/:journalId/comments', '/:journalId/comments/complete'], async (re
   const {comment} = req.body || {};
   const asynchronous = req.is('application/json');
   try {
-    if (!res.locals.showComments) throw 'Journal not found';
+    if (res.locals.journal.privacy !== 'public') throw 'Journal not found';
+    if (!res.locals.showComments) throw journalCommentsClosed;
     const journal = await addComment(req.session.user._id, req.params.journalId, comment);
     if (asynchronous) return res.render('partials/displayComments', {layout: false, journal});
     return res.redirect(303, `/journals/${journal._id}`);
   } catch (error) {
-    const status = error === 'Journal not found' ? 404 : typeof error === 'string' ? 400 : 500;
-    const message = status === 400 ? error : 'Could not add comment.';
+    const closed = error === journalCommentsClosed;
+    const status = closed ? 403 : error === 'Journal not found' ? 404 : typeof error === 'string' ? 400 : 500;
+    const message = status === 400 || closed ? error : 'Could not add comment.';
     if (asynchronous) return res.status(status).json({error: message});
+    if (closed) return res.status(403).render('error', {title: 'Comments closed', error: message});
     if (status !== 400) return renderJournalError(res, error);
     return renderJournal(req, res, 400, {
       commentError: message,
