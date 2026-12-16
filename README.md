@@ -15,14 +15,14 @@ Digital Journal is a CS 546 Web Programming project by Katherine Espinoza, Samee
 
 4. Open [localhost:3000](http://localhost:3000). Create an account to add your own test data. This branch starts with an empty database on a fresh MongoDB installation.
 
-Keep the app running while you use it. To stop it, press **Ctrl+C** in that terminal. If the home page opens but sign-in or journal actions fail, check that MongoDB is running on port 27017. If npm start reports that port 3000 is already in use, stop the other local server before starting this one.
+Keep the app running while you use it. Before running a different branch or a pull that changes server code, stop the running app with **Ctrl+C**, then run `npm start` again. If you suspended the app with **Ctrl+Z**, run `fg` before pressing **Ctrl+C**. If the home page opens but sign-in or journal actions fail, check that MongoDB is running on port 27017. If npm start reports that port 3000 is already in use, stop the other local server before starting this one.
 
 ## Test the main workflow
 
-1. Create an account, sign in, and choose **Journals → Create a journal**. Create a private journal.
+1. Create an account, sign in, and choose **My Journals → Create a journal**. Create a private journal.
 2. Open the journal and choose **New page**. Add text, change its font or color, upload a PNG or JPEG up to 256 KB, or add a sketch. Save and view the page, then open **Edit page** to change it.
 3. Sign out and sign back in. Reopen the journal and verify that the page is still there.
-4. Choose **Edit journal** and set **Visibility** to **Public**. In another browser profile or a private window, sign in with a second account, open the journal URL, and post a comment. The comment list updates without a page reload.
+4. Open the gear, expand **Edit journal details**, set **Visibility** to **Public**, and save. In another browser profile or a private window, sign in with a second account, open the journal URL, and post a comment. The comment list updates without a page reload.
 5. As the owner, switch the journal to **Private** and verify that comments are hidden. Switch it back to **Public** and confirm that the previous comments reappear.
 6. As the owner, use **Delete comment** beside a comment and verify that it disappears. Refresh as the second account to verify that the deletion persisted and that the viewer has no delete control.
 

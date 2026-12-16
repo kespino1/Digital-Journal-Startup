@@ -41,7 +41,15 @@ app.use(exposeUser);
 
 configRoutes(app);
 
-app.listen(3000, () => {
+app.listen(3000, (error) => {
+  if (error) {
+    console.error(error.code === 'EADDRINUSE'
+      ? 'Port 3000 is already in use. Stop the previous server with Ctrl+C before starting this one.'
+      : `Could not start Digital Journal: ${error.message}`);
+    process.exitCode = 1;
+    return;
+  }
+
   console.log("We've now got a server!");
   console.log('Your routes will be running on http://localhost:3000');
 });

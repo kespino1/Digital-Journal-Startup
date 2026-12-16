@@ -20,13 +20,11 @@
     placeholder="school, personal, travel"
   />
 
-  {{#unless editing}}
-    <label for="journal-privacy">Visibility</label>
-    <select id="journal-privacy" name="privacy">
-      <option value="private"{{#unless publicSelected}} selected{{/unless}}>Private</option>
-      <option value="public"{{#if publicSelected}} selected{{/if}}>Public</option>
-    </select>
-  {{/unless}}
+  <label for="journal-privacy">Visibility</label>
+  <select id="journal-privacy" name="privacy"{{#if editConflict}} disabled{{/if}}>
+    <option value="private"{{#unless publicSelected}} selected{{/unless}}>Private</option>
+    <option value="public"{{#if publicSelected}} selected{{/if}}>Public</option>
+  </select>
 
   <div class="journal-actions">
     {{#if editConflict}}
