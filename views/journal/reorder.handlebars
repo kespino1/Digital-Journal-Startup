@@ -4,7 +4,7 @@
 
 {{#if error}}<p class="error" role="alert">{{error}}</p>{{/if}}
 {{#if canReorder}}
-  <p>Drag a page above or below another page, or use the move buttons.</p>
+  <p>Drag a page above or below another page, or use the arrows on the right.</p>
   <form method="POST" action="/journals/{{journal._id}}/pages/reorder" id="journal-page-order">
     <input type="hidden" name="originalOrder" value="{{originalOrder}}" />
     <input type="hidden" name="pageOrder" value="{{originalOrder}}" />
@@ -12,11 +12,17 @@
     <ol class="journal-reorder-list">
       {{#each journalPages}}
         <li data-page-id="{{_id}}">
-          <span class="page-drag-handle" aria-hidden="true">⠿</span>
-          <span class="page-reorder-title">{{title}}</span>
-          <div class="page-move-buttons" hidden>
-            <button type="button" data-direction="up" aria-label="Move {{title}} up">Move up</button>
-            <button type="button" data-direction="down" aria-label="Move {{title}} down">Move down</button>
+          <div class="page-reorder-row">
+            <span class="page-drag-handle" aria-hidden="true">⠿</span>
+            <span class="page-reorder-title">{{title}}</span>
+            <div class="page-move-buttons" hidden>
+              <button type="button" data-direction="up" aria-label="Move {{title}} up">
+                <span class="page-move-chevron" aria-hidden="true"></span>
+              </button>
+              <button type="button" data-direction="down" aria-label="Move {{title}} down">
+                <span class="page-move-chevron" aria-hidden="true"></span>
+              </button>
+            </div>
           </div>
         </li>
       {{/each}}
