@@ -1,0 +1,9 @@
+{{~#if content.runs~}}
+  {{~#each content.runs~}}
+    <span class="{{#if bold}}journal-page-bold{{/if}}{{#if italic}} journal-page-italic{{/if}}" style="font-family: '{{fontFamily}}', sans-serif; font-size: {{fontSize}}px; color: {{color}};">{{text}}</span>
+  {{~/each~}}
+{{~else~}}
+  {{~#if content.text~}}
+    <span class="{{#if content.bold}}journal-page-bold{{/if}}{{#if content.italic}} journal-page-italic{{/if}}">{{content.text}}</span>
+  {{~/if~}}
+{{~/if~}}

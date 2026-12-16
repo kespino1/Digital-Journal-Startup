@@ -6,31 +6,44 @@
 {{#if mediaNeedsReselecting}}<p>Choose new images or redraw your changes before submitting again.</p>{{/if}}
 {{#if conflict}}<p><a href="{{action}}">Open latest version</a></p>{{/if}}
 
-<form method="POST" action="{{action}}" id="journal-page-editor" class="journal-editor" data-media-limit="{{maxPageMediaBytes}}">
+<form method="POST" action="{{action}}" id="journal-page-editor" class="journal-editor" data-media-limit="{{maxPageMediaBytes}}" data-text-limit="{{maxPageTextLength}}" data-format-limit="{{maxTextRunsLength}}">
   {{#if page}}<input type="hidden" name="editVersion" value="{{form.editVersion}}" />{{/if}}
   <label for="journal-page-title">Page title</label>
   <input id="journal-page-title" name="title" value="{{form.title}}" maxlength="100" required />
 
-  <label for="journal-page-text">Text</label>
-  <textarea id="journal-page-text" name="text" rows="10" maxlength="12000">{{form.text}}</textarea>
-
-  <fieldset>
-    <legend>Text formatting</legend>
-    <div class="journal-editor-options">
-      <label for="journal-page-font">Font</label>
-      <select id="journal-page-font" name="fontFamily">
-        {{#each fontOptions}}<option value="{{value}}"{{#if selected}} selected{{/if}}>{{value}}</option>{{/each}}
-      </select>
-      <label for="journal-page-size">Size</label>
-      <select id="journal-page-size" name="fontSize">
-        {{#each sizeOptions}}<option value="{{value}}"{{#if selected}} selected{{/if}}>{{value}} px</option>{{/each}}
-      </select>
-      <label for="journal-page-color">Color</label>
-      <input id="journal-page-color" name="color" type="color" value="{{form.color}}" />
-      <label><input name="bold" type="checkbox"{{#if form.bold}} checked{{/if}} /> Bold</label>
-      <label><input name="italic" type="checkbox"{{#if form.italic}} checked{{/if}} /> Italic</label>
+  <div id="journal-plain-text">
+    <label for="journal-page-text">Text</label>
+    <textarea id="journal-page-text" name="text" rows="10" maxlength="{{maxPageTextLength}}"{{#if form.runs}} readonly{{/if}}>{{form.text}}</textarea>
+  </div>
+  <section id="journal-rich-editor" aria-labelledby="journal-rich-label" hidden>
+    <p id="journal-rich-label">Text</p>
+    <div class="journal-editor-options" role="group" aria-label="Text formatting">
+      <div>
+        <label for="journal-page-font">Font</label>
+        <select id="journal-page-font" data-format="fontName">
+          {{#each fontOptions}}<option value="{{value}}"{{#if selected}} selected{{/if}}>{{value}}</option>{{/each}}
+        </select>
+      </div>
+      <div>
+        <label for="journal-page-size">Size</label>
+        <select id="journal-page-size" data-format="fontSize">
+          {{#each sizeOptions}}<option value="{{value}}"{{#if selected}} selected{{/if}}>{{value}} px</option>{{/each}}
+        </select>
+      </div>
+      <div>
+        <label for="journal-page-color">Color</label>
+        <input id="journal-page-color" type="color" data-format="foreColor" value="{{form.color}}" />
+      </div>
+      <button type="button" data-format="bold" aria-pressed="false" aria-keyshortcuts="Control+B Meta+B">Bold</button>
+      <button type="button" data-format="italic" aria-pressed="false" aria-keyshortcuts="Control+I Meta+I">Italic</button>
     </div>
-  </fieldset>
+    <p id="journal-format-help" class="journal-row-date">Highlight text to format it. Use Ctrl or Command + B for bold and + I for italic.</p>
+    <div id="journal-rich-text" class="journal-page-text journal-rich-text" role="textbox" aria-multiline="true"
+      aria-labelledby="journal-rich-label" aria-describedby="journal-format-help" contenteditable="true"
+      style="font-family: '{{form.fontFamily}}', sans-serif; font-size: {{form.fontSize}}px; color: {{form.color}};">{{> journalTextRuns content=form}}</div>
+    <p id="journal-format-status" role="status"></p>
+  </section>
+  <input type="hidden" name="textRuns" />
 
   <fieldset>
     <legend>Image</legend>
@@ -82,3 +95,4 @@
   {{/unless}}
 {{/if}}
 <script src="/public/js/journal-page-editor.js" defer></script>
+<script src="/public/js/journal-text-editor.js" defer></script>

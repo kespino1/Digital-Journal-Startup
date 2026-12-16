@@ -108,6 +108,8 @@ export const restoreJournalVersion = async (userId, journalId, versionId, userna
   delete restoredJournalFields.createdAt;
   delete restoredJournalFields.editVersion;
   delete restoredJournalFields.lastVersionNumber;
+  delete restoredJournalFields.pageOrderVersion;
+  restoredJournalFields.pageOrder = snapshotJournal.pageOrder ?? [];
   delete restoredJournalFields.deletedAt;
 
   const editVersionFilter = currentJournal.editVersion === undefined ? {$exists: false} : currentJournal.editVersion;
@@ -118,9 +120,10 @@ export const restoreJournalVersion = async (userId, journalId, versionId, userna
         _id: journalObjectId,
         userId: ownerId,
         deletedAt: null,
-        editVersion: editVersionFilter
+        editVersion: editVersionFilter,
+        pageOrderVersion: currentJournal.pageOrderVersion ?? {$exists: false}
       },
-      {$set: {...restoredJournalFields, deletedAt: null, updatedAt: new Date()}, $inc: {editVersion: 1}}
+      {$set: {...restoredJournalFields, deletedAt: null, updatedAt: new Date()}, $inc: {editVersion: 1, pageOrderVersion: 1}}
     );
   } catch (error) {
     if (error.code === 11000 && error.keyPattern?.titleKey === 1) {

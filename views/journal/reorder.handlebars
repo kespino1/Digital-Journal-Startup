@@ -1,0 +1,36 @@
+<link rel="stylesheet" href="/public/css/journal-pages.css" />
+<p><a href="/journals/{{journal._id}}">Back to {{journal.title}}</a></p>
+<h1>Reorder pages</h1>
+
+{{#if error}}<p class="error" role="alert">{{error}}</p>{{/if}}
+{{#if canReorder}}
+  <p>Drag a page above or below another page, or use the move buttons.</p>
+  <form method="POST" action="/journals/{{journal._id}}/pages/reorder" id="journal-page-order">
+    <input type="hidden" name="originalOrder" value="{{originalOrder}}" />
+    <input type="hidden" name="pageOrder" value="{{originalOrder}}" />
+    <input type="hidden" name="orderVersion" value="{{orderVersion}}" />
+    <ol class="journal-reorder-list">
+      {{#each journalPages}}
+        <li data-page-id="{{_id}}">
+          <span class="page-drag-handle" aria-hidden="true">⠿</span>
+          <span class="page-reorder-title">{{title}}</span>
+          <div class="page-move-buttons" hidden>
+            <button type="button" data-direction="up" aria-label="Move {{title}} up">Move up</button>
+            <button type="button" data-direction="down" aria-label="Move {{title}} down">Move down</button>
+          </div>
+        </li>
+      {{/each}}
+    </ol>
+    <p class="visually-hidden" role="status"></p>
+    <div class="journal-actions">
+      <button type="submit" disabled>Save order</button>
+      <a href="/journals/{{journal._id}}">Cancel</a>
+    </div>
+    <noscript>Enable JavaScript to reorder pages.</noscript>
+  </form>
+  <script src="/public/js/journal-page-order.js" defer></script>
+{{else if orderConflict}}
+  <p><a href="/journals/{{journal._id}}/pages/reorder">Open current page order</a></p>
+{{else}}
+  <p>Add at least two pages to reorder them.</p>
+{{/if}}

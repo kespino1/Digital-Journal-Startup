@@ -12,7 +12,7 @@ app.engine('handlebars', handlebarsInstance.engine);
 app.set('view engine', 'handlebars');
 
 // only editor forms need room for image and drawing data
-const pageForm = express.urlencoded({extended: false, limit: '1mb', parameterLimit: 25});
+const pageForm = express.urlencoded({extended: false, limit: '2mb', parameterLimit: 25});
 app.post(['/journals/:journalId/pages/new', '/journals/:journalId/:pageId/edit'], (req, res, next) => {
   pageForm(req, res, (error) => {
     if (error?.status === 413) {
