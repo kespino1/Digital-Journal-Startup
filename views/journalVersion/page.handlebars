@@ -5,8 +5,8 @@
   <h1>{{page.title}}</h1>
   {{#if content.imageAbove}}{{> journalPageImage image=content.image}}{{/if}}
   {{#if content.text}}
-    <div class="journal-page-text{{#if content.bold}} journal-page-bold{{/if}}{{#if content.italic}} journal-page-italic{{/if}}"
-      style="font-family: '{{content.fontFamily}}', sans-serif; font-size: {{content.fontSize}}px; color: {{content.color}};">{{content.text}}</div>
+    <div class="journal-page-text"
+      style="font-family: '{{content.fontFamily}}', sans-serif; font-size: {{content.fontSize}}px; color: {{content.color}};">{{> journalTextRuns content=content}}</div>
   {{/if}}
   {{#unless content.imageAbove}}{{#if content.image}}{{> journalPageImage image=content.image}}{{/if}}{{/unless}}
   {{#if content.drawing}}{{> journalPageImage image=content.drawing}}{{/if}}

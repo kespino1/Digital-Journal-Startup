@@ -20,8 +20,8 @@ Keep the app running while you use it. Before running a different branch or a pu
 ## Test the main workflow
 
 1. Create an account, sign in, and choose **My Journals → Create a journal**. Create a private journal.
-2. Open the journal and choose **New page**. Add text, change its font or color, upload a PNG or JPEG up to 256 KB, or add a sketch. Save and view the page, then open **Edit page** to change it.
-3. Sign out and sign back in. Reopen the journal and verify that the page is still there.
+2. Open the journal and choose **New page**. Highlight text before changing its font, size, color, bold, or italic. You can use Ctrl or Command + B and + I. Upload a PNG or JPEG up to 256 KB, or add a sketch. Save and view the page, then open **Edit page** to change it.
+3. Add a second page and use **Reorder pages** to drag pages into a new order or move them with the arrows on the right. Save the order, then sign out and back in to verify that the pages and their order are still there.
 4. Open the gear, expand **Security**, set **Visibility** to **Public**, and save. In another browser profile or a private window, sign in with a second account, open the journal URL, and post a comment. The comment list updates without a page reload.
 5. As the owner, switch the journal to **Private** and verify that comments are hidden. Switch it back to **Public** and confirm that the previous comments reappear.
 6. While the journal is public, set **Comments** to **Private** in **Security**. Verify viewers can still read the journal and that the comment section returns when **Comments** is set back to **Public**.

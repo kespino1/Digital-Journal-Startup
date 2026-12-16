@@ -2,17 +2,6 @@ const editor = document.querySelector('#journal-page-editor');
 const fields = editor.elements;
 const mediaLimit = Number(editor.dataset.mediaLimit);
 
-const updateTextStyle = () => {
-  fields.text.style.fontFamily = fields.fontFamily.value;
-  fields.text.style.fontSize = fields.fontSize.value + 'px';
-  fields.text.style.color = fields.color.value;
-  fields.text.style.fontWeight = fields.bold.checked ? 'bold' : 'normal';
-  fields.text.style.fontStyle = fields.italic.checked ? 'italic' : 'normal';
-};
-
-editor.querySelector('.journal-editor-options').addEventListener('input', updateTextStyle);
-updateTextStyle();
-
 const imageFile = document.querySelector('#journal-page-image');
 const imageHelp = document.querySelector('#journal-page-media-help');
 const imagePreview = document.querySelector('#journal-page-image-preview');

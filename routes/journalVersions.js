@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { requireAuthentication } from '../middleware.js';
 import { getEditableJournal } from '../data/journals.js';
 import { addJournalVersion, getJournalVersion, getJournalVersions, restoreJournalVersion } from '../data/journalVersions.js';
+import { orderJournalPages } from '../data/pages.js';
 import { pageContent } from './pages.js';
 
 const router = Router();
@@ -70,7 +71,7 @@ router.get('/:journalId/:versionId', requireAuthentication, async (req, res) => 
       historyUrl: req.query.from === 'journal'
         ? `/journals/${journal._id}?history=1`
         : `/journalVersion/${journal._id}`,
-      pages: snapshotPages.map((page) => ({...page, _id: page._id.toString()})),
+      pages: orderJournalPages(snapshotPages, snapshotJournal.pageOrder).map((page) => ({...page, _id: page._id.toString()})),
       canEditJournalPages: true
     });
   } catch (error) {
