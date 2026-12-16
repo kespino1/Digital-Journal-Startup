@@ -1,6 +1,7 @@
 import {ObjectId} from 'mongodb';
 import {pages} from '../config/mongoCollections.js';
 import {listOwnedJournals} from './journals.js';
+import {activePagesFilter} from './pages.js';
 
 const queryString = (value, label) => {
   if (value === undefined) return '';
@@ -46,60 +47,47 @@ export const searchOwnedJournals = async (userId, input = {}) => {
     ? new Date(toDate.getTime() + 86400000)
     : null;
 
-  // Apply date and tag filters before looking through page text.
-  const candidates = allJournals.filter((journal) => {
-    const matchesFrom = !fromDate || journal.createdAt >= fromDate;
-    const matchesTo = !endExclusive || journal.createdAt < endExclusive;
-    const matchesTag = !tag || (journal.tags ?? []).some(
-      (journalTag) =>
-        typeof journalTag.name === 'string' &&
-        normalizeTagName(journalTag.name) === normalizedTag
-    );
+  const candidates = allJournals.filter((journal) => !tag || (journal.tags ?? []).some(
+    (journalTag) => typeof journalTag.name === 'string' && normalizeTagName(journalTag.name) === normalizedTag
+  ));
 
-    return matchesFrom && matchesTo && matchesTag;
-  });
-
+  const hasDate = Boolean(fromDate || endExclusive);
   let matchingJournals = candidates;
 
-  if (keyword) {
-    const escapedKeyword = escapeRegex(keyword);
-    const keywordRegex = new RegExp(escapedKeyword, 'i');
+  if (candidates.length && (keyword || hasDate)) {
+    const pageFilters = [{$or: candidates.map(activePagesFilter)}];
+    const matchingTitles = new Set();
+    if (keyword) {
+      const escaped = escapeRegex(keyword);
+      const searchText = new RegExp(escaped, 'i');
+      for (const journal of candidates) {
+        if (searchText.test(`${journal.title} ${journal.description ?? ''}`)) matchingTitles.add(journal._id);
+      }
 
-    const titleAndDescriptionMatches = candidates.filter((journal) => {
-      const searchableText = `${journal.title} ${journal.description ?? ''}`;
-      return keywordRegex.test(searchableText);
-    });
+      // The date and page text must match the same page.
+      const keywordFilters = [
+        {title: searchText},
+        {elements: {$elemMatch: {type: 'text', content: searchText}}}
+      ];
+      if (hasDate && matchingTitles.size) {
+        keywordFilters.push({journalId: {$in: [...matchingTitles].map((id) => new ObjectId(id))}});
+      }
+      pageFilters.push({$or: keywordFilters});
+    }
 
-    const pageCollection = await pages();
-    const pageMatches = candidates.length
-      ? await pageCollection.find(
-          {
-            journalId: {
-              $in: candidates.map((journal) => new ObjectId(journal._id))
-            },
-            $or: [
-              {title: {$regex: escapedKeyword, $options: 'i'}},
-              {
-                elements: {
-                  $elemMatch: {
-                    type: 'text',
-                    content: {$regex: escapedKeyword, $options: 'i'}
-                  }
-                }
-              }
-            ]
-          },
-          {projection: {journalId: 1}}
-        ).toArray()
-      : [];
+    if (hasDate) {
+      const pageDate = {$ifNull: ['$createdAt', {$toDate: {$ifNull: ['$pageId', '$_id']}}]};
+      const dateTests = [];
+      if (fromDate) dateTests.push({$gte: [pageDate, fromDate]});
+      if (endExclusive) dateTests.push({$lt: [pageDate, endExclusive]});
+      pageFilters.push({$expr: {$and: dateTests}});
+    }
 
-    const matchingIds = new Set([
-      ...titleAndDescriptionMatches.map((journal) => journal._id),
-      ...pageMatches.map((page) => page.journalId.toString())
-    ]);
-
-    matchingJournals = candidates.filter((journal) =>
-      matchingIds.has(journal._id)
+    const collection = await pages();
+    const pageMatches = await collection.distinct('journalId', {$and: pageFilters});
+    const matchingEntries = new Set(pageMatches.map((id) => id.toString()));
+    matchingJournals = candidates.filter(({_id}) =>
+      matchingEntries.has(_id) || (!hasDate && matchingTitles.has(_id))
     );
   }
 

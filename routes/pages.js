@@ -7,7 +7,7 @@ import {maxPageTextLength, maxTextRunsLength, pageFonts, pageFontSizes, readText
 const canEditPages = (res) => res.locals.canEditJournalPages ?? res.locals.isOwner;
 
 export const loadJournalPages = async (req, res, next) => {
-  res.locals.journalPages = await listJournalPages(res.locals.journal._id, res.locals.journal.pageOrder);
+  res.locals.journalPages = await listJournalPages(res.locals.journal._id);
   res.locals.canEditJournalPages = canEditPages(res);
   res.locals.canReorderPages = res.locals.journalPages.length > 1;
   next();
@@ -100,7 +100,7 @@ export const registerPageRoutes = (router) => {
 
   const renderPageOrder = async (req, res, error) => {
     const {journal} = res.locals;
-    const journalPages = await listJournalPages(journal._id, journal.pageOrder);
+    const journalPages = await listJournalPages(journal._id);
     return res.status(error ? 400 : 200).render('journal/reorder', {
       title: 'Reorder pages',
       journalPages,

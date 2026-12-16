@@ -30,12 +30,12 @@ const ownedJournalFilter = (userId, journalId) => ({
   _id: new ObjectId(checkId(journalId, 'journal id'))
 });
 
-const duplicateTitle = 'You already have a journal with that title';
+export const duplicateTitle = 'You already have a journal with that title';
 const journalTitleKey = (title) => title.trim().toLowerCase().normalize('NFC');
 export const journalCommentsClosed = 'Comments are closed for this journal.';
 export const journalEditConflict = 'This edit form is out of date. Copy any changes you want to keep before opening the latest version.';
 
-const getAvailableTitleKey = async (collection, ownerFilter, title, journalId) => {
+export const getAvailableTitleKey = async (collection, ownerFilter, title, journalId) => {
   const titleKey = journalTitleKey(title);
   // Leave older records untouched, even if they already have duplicate titles.
   await collection.createIndex({userId: 1, titleKey: 1}, {

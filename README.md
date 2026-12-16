@@ -18,6 +18,30 @@ Digital Journal is a CS 546 Web Programming project by Katherine Espinoza, Samee
 
 Keep the app running while you use it. Before running a different branch or a pull that changes server code, stop the running app with **Ctrl+C**, then run `npm start` again. If you suspended the app with **Ctrl+Z**, run `fg` before pressing **Ctrl+C**. If the home page opens but sign-in or journal actions fail, check that MongoDB is running on port 27017. If npm start reports that port 3000 is already in use, stop the other local server before starting this one.
 
+## Seed database
+
+With MongoDB running, install dependencies as described above, then run the following from the project folder before starting the app:
+
+```sh
+npm run seed
+npm start
+```
+
+**Warning:** The seed task drops and recreates the `Digital_Journal` database. Existing journal data and accounts will be deleted. Use it only with a local test database.
+
+The seed task creates sample journals, pages, comments, sharing permissions, version history, an empty journal, and a deleted journal.
+
+### Test accounts
+
+| Username | Password | Test role |
+| --- | --- | --- |
+| demoOwner | Password1! | Journal owner |
+| demoEditor | Password1! | Editor of shared journals and owner of a separate journal |
+| demoViewer | Password1! | View-only collaborator on Diary |
+| demoViewer2 | Password1! | Public journal reader and commenter |
+
+Use Diary to test sharing permissions and version history, School Notes to test public access and comments, Empty Draft Journal to test empty states, and Deleted Test Journal to test deleted journal functionality.
+
 ## Test the main workflow
 
 1. Create an account, sign in, and choose **My Journals → Create a journal**. Create a private journal.
