@@ -1,13 +1,36 @@
 import { Router } from 'express';
 import {
-  addComment, createJournal, deleteJournal, getReadableJournal, journalEditConflict, listOwnedJournals, updateJournal
+  addComment, createJournal, deleteJournal, deleteJournalComment, getReadableJournal, journalEditConflict, listOwnedJournals, updateJournal
 } from '../data/journals.js';
 import { addUserPermission, getAllJournalPermissions, removeUserPermission, updateUserPermission } from '../data/shareLink.js';
 import { requireAuthentication } from '../middleware.js';
+import { loadJournalPages, registerPageRoutes } from './pages.js';
 
 const router = Router();
 
+const queryString = (value, label) => {
+  if (value === undefined) return ''
+  if (typeof value !== 'string') throw `${label} must be text`
+  return value.trim()
+};
+
+const parseSearchDate = (value, label) => {
+  if (!value) return null
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) throw `${label} must be a valid date`
+
+  const date = new Date(`${value}T00:00:00.000Z`)
+
+  if (Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== value) throw `${label} must be a valid date`
+
+  return date
+};
+
+const normalizeTagName = (name) => name.trim().normalize('NFC').toLowerCase()
+
 const renderJournalError = (res, error) => {
+  if (error === 'Comment not found') {
+    return res.status(404).render('error', {title: 'Comment not found', error: 'This comment is unavailable.'});
+  }
   if (error === 'Journal not found') {
     return res.status(404).render('error', {
       title: 'Journal not found', error: 'This journal is unavailable.'
@@ -23,7 +46,11 @@ const renderJournalForm = (res, body = {}, error, status = error ? 400 : 200) =>
   const journal = res.locals.journal;
   const editing = Boolean(journal);
   const {
-    title = journal?.title, description = journal?.description, privacy, editVersion = journal?.editVersion
+    title = journal?.title, 
+    description = journal?.description, 
+    privacy, 
+    tags = (journal?.tags ?? []).map((tag) => tag.name).join(', '),
+    editVersion = journal?.editVersion
   } = body;
 
   return res.status(status).render('journal/new', {
@@ -34,6 +61,7 @@ const renderJournalForm = (res, body = {}, error, status = error ? 400 : 200) =>
     formEditVersion: editVersion,
     formTitle: typeof title === 'string' ? title : '',
     formDescription: typeof description === 'string' ? description : '',
+    formTags: typeof tags === 'string' ? tags : '',
     publicSelected: privacy === 'public'
   });
 };
@@ -49,6 +77,7 @@ router.param('journalId', async (req, res, next, journalId) => {
     const journal = await getReadableJournal(userId, journalId);
     res.locals.journal = journal;
     res.locals.isOwner = journal.userId === userId;
+    res.locals.showComments = journal.privacy === 'public';
   } catch (error) {
     return renderJournalError(res, error);
   }
@@ -62,8 +91,69 @@ const requireJournalOwner = (req, res, next) => {
 
 router.route('/').get(async (req, res) => {
   try {
-    const journals = await listOwnedJournals(req.session.user._id);
-    return res.render('journal/index', { title: 'Your Journals', journals });
+    const query = req.query ?? {};
+    const keyword = queryString(query.keyword, 'Keyword');
+    const from = queryString(query.from, 'Start date');
+    const to = queryString(query.to, 'End date');
+    const tag = queryString(query.tag, 'Tag');
+
+    const fromDate = parseSearchDate(from, 'Start date');
+    const toDate = parseSearchDate(to, 'End date');
+
+    if (fromDate && toDate && fromDate > toDate) {
+      throw 'Start date must be on or before end date';
+    }
+
+    const allJournals = await listOwnedJournals(req.session.user._id);
+    const keywordKey = keyword.toLocaleLowerCase();
+    const tagKey = normalizeTagName(tag);
+    const endExclusive = toDate
+      ? new Date(toDate.getTime() + 86400000)
+      : null;
+
+    const journals = allJournals.filter((journal) => {
+      const searchableText = `${journal.title} ${journal.description ?? ''}`
+        .toLocaleLowerCase();
+
+      const matchesKeyword =
+        !keyword || searchableText.includes(keywordKey);
+
+      const createdAt = journal.createdAt;
+      const matchesFrom = !fromDate || createdAt >= fromDate;
+      const matchesTo = !endExclusive || createdAt < endExclusive;
+
+      const matchesTag = !tag || (journal.tags ?? []).some(
+        (journalTag) => normalizeTagName(journalTag.name) === tagKey
+      );
+
+      return matchesKeyword && matchesFrom && matchesTo && matchesTag;
+    });
+
+    const tagNamesByKey = new Map();
+
+    for (const journal of allJournals) {
+      for (const journalTag of journal.tags ?? []) {
+        if (typeof journalTag.name !== 'string' || !journalTag.name.trim()) continue;
+
+        const name = journalTag.name.trim();
+        tagNamesByKey.set(normalizeTagName(name), name);
+      }
+    }
+    
+    const tagOptions = [...tagNamesByKey.values()]
+    .sort((a, b) => a.localeCompare(b))
+    .map((name) => ({
+      name,
+      selected: normalizeTagName(name) === tagKey
+    }));
+    
+    return res.render('journal/index', {
+      title: 'Your Journals',
+      journals,
+      filters: {keyword, from, to, tag},
+      hasFilters: Boolean(keyword || from || to || tag),
+      tagOptions
+    });
   } catch (error) {
     return renderJournalError(res, error);
   }
@@ -75,7 +165,7 @@ router.route('/new')
     const body = req.body || {};
 
     try {
-      const journal = await createJournal(req.session.user._id, body.title, body.description, body.privacy);
+      const journal = await createJournal(req.session.user._id, body.title, body.description, body.privacy, body.tags ?? '');
       return res.redirect(303, `/journals/${journal._id}`);
     } catch (error) {
       if (typeof error === 'string') return renderJournalForm(res, body, error);
@@ -132,6 +222,7 @@ router.post(['/:journalId/comments', '/:journalId/comments/complete'], async (re
   const {comment} = req.body || {};
   const asynchronous = req.is('application/json');
   try {
+    if (!res.locals.showComments) throw 'Journal not found';
     const journal = await addComment(req.session.user._id, req.params.journalId, comment);
     if (asynchronous) return res.render('partials/displayComments', {layout: false, journal});
     return res.redirect(303, `/journals/${journal._id}`);
@@ -140,10 +231,20 @@ router.post(['/:journalId/comments', '/:journalId/comments/complete'], async (re
     const message = status === 400 ? error : 'Could not add comment.';
     if (asynchronous) return res.status(status).json({error: message});
     if (status !== 400) return renderJournalError(res, error);
-    return res.status(400).render('journal/single', {
+    return loadJournalPages(req, res, () => res.status(400).render('journal/single', {
       title: res.locals.journal.title, commentError: message,
       commentText: typeof comment === 'string' ? comment : ''
-    });
+    }));
+  }
+});
+
+router.post('/:journalId/comments/:commentId/delete', requireJournalOwner, async (req, res) => {
+  const {journalId, commentId} = req.params;
+  try {
+    await deleteJournalComment(req.session.user._id, journalId, commentId);
+    return res.redirect(303, '/journals/' + res.locals.journal._id);
+  } catch (error) {
+    return renderJournalError(res, error);
   }
 });
 

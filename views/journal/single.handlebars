@@ -11,6 +11,13 @@
   <h1>{{journal.title}}</h1>
   <p><span class="journal-visibility">{{journal.privacy}}</span></p>
   {{#if journal.description}}<p class="journal-description">{{journal.description}}</p>{{/if}}
+  {{#if journal.tags}}
+  <ul class="tag-list">
+    {{#each journal.tags}}
+      <li class="tag-chip">{{name}}</li>
+    {{/each}}
+  </ul>
+{{/if}}
   {{#if isOwner}}
     <div class="journal-actions">
       <a href="/journals/{{journal._id}}/edit">Edit journal</a>
@@ -63,19 +70,23 @@
 
   {{/if}}
 
-  <section class="journal-discussion" aria-labelledby="comments-heading">
-    <h2 id="comments-heading">Comments</h2>
-    <div id="comments-container" aria-live="polite">{{> displayComments}}</div>
-    {{#unless isOwner}}
-      <form id="comment-form" action="/journals/{{journal._id}}/comments" method="POST">
-        <label for="comment">Add a comment</label>
-        <input type="text" id="comment" name="comment" value="{{commentText}}" required />
-        <button type="submit">Add Comment</button>
-      </form>
-      <p id="comment-client-error" class="error" role="alert"{{#unless commentError}} hidden{{/unless}}>{{commentError}}</p>
-      <script src="https://code.jquery.com/jquery-3.7.1.min.js"
-        integrity="sha256-/JqT3SQfawRcv/BIHPThkBvs0OEvtFFmqPF/lYI/Cxo=" crossorigin="anonymous" defer></script>
-      <script src="/public/js/comments.js" defer></script>
-    {{/unless}}
-  </section>
+  {{> journalPages}}
+
+  {{#if showComments}}
+    <section class="journal-discussion" aria-labelledby="comments-heading">
+      <h2 id="comments-heading">Comments</h2>
+      <div id="comments-container" aria-live="polite">{{> displayComments}}</div>
+      {{#unless isOwner}}
+        <form id="comment-form" action="/journals/{{journal._id}}/comments" method="POST">
+          <label for="comment">Add a comment</label>
+          <input type="text" id="comment" name="comment" value="{{commentText}}" required />
+          <button type="submit">Add Comment</button>
+        </form>
+        <p id="comment-client-error" class="error" role="alert"{{#unless commentError}} hidden{{/unless}}>{{commentError}}</p>
+        <script src="https://code.jquery.com/jquery-3.7.1.min.js"
+          integrity="sha256-/JqT3SQfawRcv/BIHPThkBvs0OEvtFFmqPF/lYI/Cxo=" crossorigin="anonymous" defer></script>
+        <script src="/public/js/comments.js" defer></script>
+      {{/unless}}
+    </section>
+  {{/if}}
 {{/if}}

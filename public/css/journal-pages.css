@@ -1,0 +1,66 @@
+.journal-editor,
+.journal-page {
+  max-width: 48rem;
+}
+
+.journal-editor fieldset {
+  min-inline-size: 0;
+  margin: 1rem 0;
+}
+
+.journal-editor input[type="text"],
+.journal-editor input:not([type]),
+.journal-editor input[type="file"],
+.journal-editor textarea {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  margin: .35rem 0 .75rem;
+}
+
+.journal-editor textarea {
+  min-height: 12rem;
+  resize: vertical;
+  background: #fff;
+}
+
+.journal-editor-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .65rem;
+  align-items: center;
+}
+
+.journal-page-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.55;
+}
+
+.journal-page-bold { font-weight: bold; }
+.journal-page-italic { font-style: italic; }
+
+.journal-page-image {
+  margin: 1rem 0;
+}
+
+.journal-page-image img,
+.journal-page-preview {
+  max-width: 100%;
+  height: auto;
+}
+
+#journal-drawing-canvas {
+  display: block;
+  box-sizing: content-box;
+  max-width: 100%;
+  height: auto;
+  margin-bottom: .5rem;
+  background: #fff;
+  border: 1px solid #667084;
+  touch-action: none;
+}
+
+.journal-delete-page {
+  margin-top: 1.25rem;
+}

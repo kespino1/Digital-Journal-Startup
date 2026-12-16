@@ -1,0 +1,84 @@
+<link rel="stylesheet" href="/public/css/journal-pages.css" />
+<p><a href="/journals/{{journal._id}}">Back to {{journal.title}}</a></p>
+<h1>{{title}}</h1>
+
+{{#if error}}<p class="error" role="alert">{{error}}</p>{{/if}}
+{{#if mediaNeedsReselecting}}<p>Choose new images or redraw your changes before submitting again.</p>{{/if}}
+{{#if conflict}}<p><a href="{{action}}">Open latest version</a></p>{{/if}}
+
+<form method="POST" action="{{action}}" id="journal-page-editor" class="journal-editor" data-media-limit="{{maxPageMediaBytes}}">
+  {{#if page}}<input type="hidden" name="editVersion" value="{{form.editVersion}}" />{{/if}}
+  <label for="journal-page-title">Page title</label>
+  <input id="journal-page-title" name="title" value="{{form.title}}" maxlength="100" required />
+
+  <label for="journal-page-text">Text</label>
+  <textarea id="journal-page-text" name="text" rows="10" maxlength="12000">{{form.text}}</textarea>
+
+  <fieldset>
+    <legend>Text formatting</legend>
+    <div class="journal-editor-options">
+      <label for="journal-page-font">Font</label>
+      <select id="journal-page-font" name="fontFamily">
+        {{#each fontOptions}}<option value="{{value}}"{{#if selected}} selected{{/if}}>{{value}}</option>{{/each}}
+      </select>
+      <label for="journal-page-size">Size</label>
+      <select id="journal-page-size" name="fontSize">
+        {{#each sizeOptions}}<option value="{{value}}"{{#if selected}} selected{{/if}}>{{value}} px</option>{{/each}}
+      </select>
+      <label for="journal-page-color">Color</label>
+      <input id="journal-page-color" name="color" type="color" value="{{form.color}}" />
+      <label><input name="bold" type="checkbox"{{#if form.bold}} checked{{/if}} /> Bold</label>
+      <label><input name="italic" type="checkbox"{{#if form.italic}} checked{{/if}} /> Italic</label>
+    </div>
+  </fieldset>
+
+  <fieldset>
+    <legend>Image</legend>
+    {{#if form.image}}
+      {{> journalPageImage image=form.image}}
+      <p><label><input name="removeimage" type="checkbox"{{#if form.removeimage}} checked{{/if}} /> Remove saved image</label></p>
+    {{/if}}
+    <p><label for="journal-page-image">Choose PNG or JPEG (up to 256 KB)</label></p>
+    <input id="journal-page-image" type="file" accept="image/png,image/jpeg" aria-describedby="journal-page-media-help" disabled />
+    <input type="hidden" name="imageData" />
+    <p id="journal-page-media-help" role="status"></p>
+    <img id="journal-page-image-preview" class="journal-page-preview" alt="Selected image preview" hidden />
+    <label for="journal-page-image-alt">Image description</label>
+    <input id="journal-page-image-alt" name="imageAlt" maxlength="160" value="{{form.imageAlt}}" />
+    <label for="journal-page-image-position">Image placement</label>
+    <select id="journal-page-image-position" name="imagePosition">
+      <option value="above"{{#if form.imageAbove}} selected{{/if}}>Above text</option>
+      <option value="below"{{#unless form.imageAbove}} selected{{/unless}}>Below text</option>
+    </select>
+    <noscript>Enable JavaScript to add an image or draw.</noscript>
+  </fieldset>
+
+  <fieldset id="journal-drawing" hidden>
+    <legend>Drawing</legend>
+    {{#if form.drawing}}
+      <img id="journal-saved-drawing" src="{{form.drawing.content}}" alt="" hidden />
+    {{/if}}
+    <canvas id="journal-drawing-canvas" width="600" height="360" aria-label="Draw with a mouse, pen, or touch">Your browser does not support drawing.</canvas>
+    <button type="button" id="clear-journal-drawing">Clear drawing</button>
+    <p id="journal-drawing-help" role="alert"></p>
+    <input type="hidden" name="drawingData" />
+    <input type="hidden" name="removedrawing" />
+  </fieldset>
+
+  <button type="submit"{{#if conflict}} disabled{{/if}}>Save page</button>
+  {{#if page}}<a href="/journals/{{journal._id}}/{{page._id}}">Cancel and view page</a>{{/if}}
+</form>
+
+{{#if page}}
+  {{#unless conflict}}
+    <details class="journal-delete-page">
+      <summary>Delete page</summary>
+      <p>Delete “{{page.title}}” from this journal?</p>
+      <form method="POST" action="/journals/{{journal._id}}/{{page._id}}/delete">
+        <input type="hidden" name="editVersion" value="{{page.editVersion}}" />
+        <button type="submit" class="journal-delete">Confirm delete</button>
+      </form>
+    </details>
+  {{/unless}}
+{{/if}}
+<script src="/public/js/journal-page-editor.js" defer></script>

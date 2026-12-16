@@ -11,6 +11,17 @@ const handlebarsInstance = exphbs.create({defaultLayout: 'main'});
 app.engine('handlebars', handlebarsInstance.engine);
 app.set('view engine', 'handlebars');
 
+// only editor forms need room for image and drawing data
+const pageForm = express.urlencoded({extended: false, limit: '1mb', parameterLimit: 25});
+app.post(['/journals/:journalId/pages/new', '/journals/:journalId/:pageId/edit'], (req, res, next) => {
+  pageForm(req, res, (error) => {
+    if (error?.status === 413) {
+      return res.status(413).render('error', {title: 'Page is too large', error: 'Use an image and drawing under 256 KB each.'});
+    }
+    next(error);
+  });
+});
+
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 

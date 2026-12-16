@@ -1,6 +1,6 @@
 <ul class="journal-comments">
   {{#each journal.comments}}
-    {{> singleComment}}
+    {{> singleComment journalId=../journal._id canDelete=../isOwner}}
   {{else}}
     <li class="no-comments">No comments yet.</li>
   {{/each}}

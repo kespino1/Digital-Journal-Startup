@@ -7,10 +7,10 @@
 
 <form id="signin-form" action="/signin" method="POST">
   <label for="username">Username</label>
-  <input type="text" id="username" name="username" value="{{username}}" autocomplete="username" />
+  <input type="text" id="username" name="username" value="{{username}}" autocomplete="username" required />
 
   <label for="password">Password</label>
-  <input type="password" id="password" name="password" autocomplete="current-password" />
+  <input type="password" id="password" name="password" autocomplete="current-password" required />
 
   <button type="submit">Sign In</button>
 </form>

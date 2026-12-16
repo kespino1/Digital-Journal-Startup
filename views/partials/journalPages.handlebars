@@ -1,0 +1,15 @@
+<section aria-labelledby="journal-pages-heading">
+  <h2 id="journal-pages-heading">Pages</h2>
+  {{#if canEditJournalPages}}
+    <p><a href="/journals/{{journal._id}}/pages/new">New page</a></p>
+  {{/if}}
+  {{#if journalPages}}
+    <ol>
+      {{#each journalPages}}
+        <li value="{{pageNumber}}"><a href="/journals/{{../journal._id}}/{{_id}}">{{title}}</a></li>
+      {{/each}}
+    </ol>
+  {{else}}
+    <p>This journal has no pages yet.</p>
+  {{/if}}
+</section>

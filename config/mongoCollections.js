@@ -22,3 +22,5 @@ export const users = getCollectionFn('users');
 export const journals = getCollectionFn('journals');
 export const versions = getCollectionFn('versions');
 export const shareLinks = getCollectionFn('shareLinks');
+export const pages = getCollectionFn('pages');
+export const versions = getCollectionFn('versions');

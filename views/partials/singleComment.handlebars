@@ -1,4 +1,13 @@
 <li class="journal-comment">
-  <p><strong>{{author}}</strong> <span class="comment-date">{{postedAt}}</span></p>
+  <div class="comment-heading">
+    <p><strong>{{author}}</strong> <span class="comment-date">{{postedAt}}</span></p>
+    {{#if canDelete}}
+      {{#if _id}}
+        <form method="POST" action="/journals/{{journalId}}/comments/{{_id}}/delete">
+          <button type="submit" class="journal-delete">Delete comment</button>
+        </form>
+      {{/if}}
+    {{/if}}
+  </div>
   <p class="journal-description">{{text}}</p>
 </li>

@@ -64,13 +64,19 @@ const withStringIds = (journal) => ({
   ...journal,
   _id: journal._id.toString(),
   userId: journal.userId.toString(),
-  title: journal.title ?? journal.name,
+  title: journal.title,
   privacy: journal.privacy ?? 'private',
   editVersion: journal.editVersion ?? 0,
+  createdAtLabel: journalDateFormat.format(journal.createdAt),
+  tags: (journal.tags ?? []).map((tag) => ({
+    ...tag,
+    _id: tag._id.toString(),
+    userId: tag.userId.toString()
+  })),
   comments: journalComments(journal.comments)
 });
 
-export const createJournal = async (userId, title, description = '', privacy = 'private') => {
+export const createJournal = async (userId, title, description = '', privacy = 'private', tagInput = '') => {
   userId = checkId(userId, 'user id');
   title = checkString(title, 'journal title');
   description = checkDescription(description);
@@ -90,8 +96,9 @@ export const createJournal = async (userId, title, description = '', privacy = '
     titleKey: await getAvailableTitleKey(journalCollection, ownerFilter, title),
     description,
     privacy,
+    createdAt: new Date(),
     editVersion: 0,
-    tags: [],
+    tags: buildJournalTags(tagInput, userId),
     journalPages: [],
     journalMembers: [],
     comments: []
@@ -141,6 +148,15 @@ export const getReadableJournal = async (userId, journalId) => {
   return withStringIds(journal);
 };
 
+// older journals stored comments in an object keyed by comment id
+const storedComments = {
+  $cond: [
+    {$isArray: '$comments'},
+    '$comments',
+    {$map: {input: {$objectToArray: {$ifNull: ['$comments', {}]}}, as: 'entry', in: '$$entry.v'}}
+  ]
+};
+
 export const addComment = async (userId, journalId, text) => {
   const ownerFilter = ownedJournalFilter(userId, journalId);
   text = checkString(text, 'comment');
@@ -166,7 +182,7 @@ export const addComment = async (userId, journalId, text) => {
   const journalCollection = await journals();
   const journal = await journalCollection.findOneAndUpdate(
     {_id: ownerFilter._id, userId: {$ne: ownerFilter.userId}, privacy: 'public', deletedAt: null},
-    [{$set: {comments: {$concatArrays: [existingComments, {$literal: [comment]}]}}}],
+    [{$set: {comments: {$concatArrays: [storedComments, {$literal: [comment]}]}}}],
     {returnDocument: 'after'}
   );
   if (!journal) throw 'Journal not found';
@@ -174,8 +190,27 @@ export const addComment = async (userId, journalId, text) => {
   return withStringIds(journal);
 };
 
+export const deleteJournalComment = async (userId, journalId, commentId) => {
+  const ownerFilter = ownedJournalFilter(userId, journalId);
+  const id = new ObjectId(checkId(commentId, 'comment id'));
+  const matchesComment = {$in: ['$$comment._id', [id, id.toHexString()]]};
+  const commentList = (cond) => ({$filter: {input: storedComments, as: 'comment', cond}});
+  const collection = await journals();
+  const result = await collection.updateOne(
+    {
+      ...ownerFilter,
+      privacy: 'public',
+      $expr: {$gt: [{$size: commentList(matchesComment)}, 0]}
+    },
+    [{$set: {comments: commentList({$not: [matchesComment]})}}]
+  );
+  if (!result.acknowledged) throw new Error('Could not delete comment');
+  if (result.matchedCount === 0) throw 'Comment not found';
+};
+
 export const updateJournal = async (userId, journalId, details) => {
   const filter = ownedJournalFilter(userId, journalId);
+
   if (!details || typeof details !== 'object' || Array.isArray(details)) {
     throw 'Journal details must be an object';
   }
@@ -189,17 +224,24 @@ export const updateJournal = async (userId, journalId, details) => {
   const changes = {};
   if (details.title !== undefined) changes.title = checkString(details.title, 'journal title');
   if (details.description !== undefined) changes.description = checkDescription(details.description);
-  if (Object.keys(changes).length === 0) throw 'Supply a title or description to update';
+
+  const hasTagInput = details.tags !== undefined;
+
+  if (Object.keys(changes).length === 0 && !hasTagInput) throw 'Supply a title, description, or tags to update';
 
   const journalCollection = await journals();
   const current = await journalCollection.findOne(filter);
   if (!current) throw 'Journal not found';
   if ((current.editVersion ?? 0) !== editVersion) throw journalEditConflict;
+  
+  if (hasTagInput) {
+    changes.tags = buildJournalTags(details.tags, userId, current.tags);
+  }
 
   if (changes.title !== undefined) {
     if (changes.title === (current.title ?? current.name)) {
       delete changes.title;
-      if (changes.description === undefined) return withStringIds(current);
+      if (changes.description === undefined && !hasTagInput) return withStringIds(current);
     } else {
       changes.titleKey = await getAvailableTitleKey(
         journalCollection, activeJournalsOwnedBy(userId), changes.title, filter._id
@@ -238,3 +280,54 @@ export const deleteJournal = async (userId, journalId) => {
 
   return {deleted: true};
 };
+
+const journalDateFormat = new Intl.DateTimeFormat('en-US', {dateStyle: 'medium'});
+
+const normalizeTagName = (name) => name.trim().normalize('NFC').toLowerCase();
+
+/*
+input: tags to be created, separated by commas
+userId: self-explanatory
+existingTags: self-explanatory
+
+return: tag object
+*/
+const buildJournalTags = (input, userId, existingTags = []) => {
+  if (typeof input !== 'string') throw 'Tags must be comma-separated text';
+  
+  const oldTags = [].concat(existingTags ?? []);
+
+  //normalized existing tags
+  const existingNormalized = new Map(oldTags
+      .filter((tag) => typeof tag.name === 'string')
+      .map((tag) => [normalizeTagName(tag.name), tag])
+  );
+
+  //normalized input tags
+  const names = input.split(',')
+    .map((name) => name.trim().normalize('NFC'))
+    .filter(Boolean);
+
+  if (names.length > 20) throw 'A journal can have at most 20 tags';
+
+  const seen = new Set();
+
+  return names.flatMap((name) => {
+    if (name.length > 40) throw 'Tag names must be 40 characters or fewer';
+
+    //add unique keys to seen
+    const key = normalizeTagName(name);
+    if (seen.has(key)) return [];
+    seen.add(key);
+
+    // if the key is old, add it, otherwise make a new tag object
+    const existing = existingNormalized.get(key);
+    return [existing ?? {
+      _id: new ObjectId(),
+      userId: new ObjectId(checkId(userId, 'user id')),
+      name,
+      color: null,
+      createdAt: new Date()
+    }];
+  });
+}

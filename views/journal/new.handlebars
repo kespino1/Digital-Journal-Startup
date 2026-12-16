@@ -11,6 +11,15 @@
   <label for="journal-description">Description</label>
   <textarea id="journal-description" name="description" rows="5"{{#if editConflict}} readonly{{/if}}>{{formDescription}}</textarea>
 
+  <label for="journal-tags">Tags (comma-separated)</label>
+  <input
+    type="text"
+    id="journal-tags"
+    name="tags"
+    value="{{formTags}}"
+    placeholder="school, personal, travel"
+  />
+
   {{#unless editing}}
     <label for="journal-privacy">Visibility</label>
     <select id="journal-privacy" name="privacy">

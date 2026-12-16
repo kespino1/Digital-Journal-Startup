@@ -8,6 +8,8 @@
     <link rel="stylesheet" href="/public/css/sitestyles.css" />
   </head>
   <body>
+    <a class="skip-link" href="#main-content">Skip to main content</a>
+
     <header>
       <nav aria-label="Main">
         <a href="/" class="site-brand">Digital Journal</a>
@@ -21,10 +23,44 @@
           <a href="/signin">Sign In</a>
         {{/if}}
       </nav>
+
+      <div
+        id="text-size-controls"
+        class="accessibility-controls"
+        role="group"
+        aria-label="Text size controls"
+        hidden
+      >
+        <span>Text size</span>
+        <button
+          type="button"
+          data-size-change="-10"
+          aria-label="Decrease text size"
+          aria-controls="main-content"
+        >A−</button>
+        <button
+          type="button"
+          data-size-change="10"
+          aria-label="Increase text size"
+          aria-controls="main-content"
+        >A+</button>
+        <button type="button" data-size-reset aria-controls="main-content">
+          Reset
+        </button>
+        <span
+          id="text-size-announcement"
+          class="visually-hidden"
+          aria-live="polite"
+          aria-atomic="true"
+        ></span>
+      </div>
     </header>
-    <main>
+
+    <main id="main-content" tabindex="-1">
       {{{body}}}
     </main>
+
     <script src="/public/js/form_validate.js"></script>
+    <script src="/public/js/accessibility.js" defer></script>
   </body>
 </html>

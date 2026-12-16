@@ -1,2 +1,18 @@
-{{title}}
-<h1>Journal {{id}}</h1>
+<link rel="stylesheet" href="/public/css/journal-pages.css" />
+<p><a href="/journals/{{journal._id}}">Back to {{journal.title}}</a></p>
+
+<article class="journal-page">
+  <h1>{{page.title}}</h1>
+  {{#if content.imageAbove}}{{> journalPageImage image=content.image}}{{/if}}
+  {{#if content.text}}
+    <div class="journal-page-text{{#if content.bold}} journal-page-bold{{/if}}{{#if content.italic}} journal-page-italic{{/if}}"
+      style="font-family: '{{content.fontFamily}}', sans-serif; font-size: {{content.fontSize}}px; color: {{content.color}};">{{content.text}}</div>
+  {{/if}}
+  {{#unless content.imageAbove}}{{#if content.image}}{{> journalPageImage image=content.image}}{{/if}}{{/unless}}
+  {{#if content.drawing}}{{> journalPageImage image=content.drawing}}{{/if}}
+</article>
+
+{{#if pageError}}<p class="error" role="alert">{{pageError}}</p>{{/if}}
+{{#if canEditPage}}
+  <p><a href="/journals/{{journal._id}}/{{page._id}}/edit">Edit page</a></p>
+{{/if}}

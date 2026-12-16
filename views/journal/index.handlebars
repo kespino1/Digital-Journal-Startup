@@ -3,16 +3,59 @@
   <a href="/journals/new" class="journal-primary-link">Create a journal</a>
 </div>
 
+<form method="GET" action="/journals" class="journal-search">
+  <div>
+    <label for="keyword">Keyword</label>
+    <input id="keyword" name="keyword" type="search" value="{{filters.keyword}}" />
+  </div>
+
+  <div>
+    <label for="from">Created from</label>
+    <input id="from" name="from" type="date" value="{{filters.from}}" />
+  </div>
+
+  <div>
+    <label for="to">Created through</label>
+    <input id="to" name="to" type="date" value="{{filters.to}}" />
+  </div>
+
+  <div>
+    <label for="tag">Tag</label>
+    <select id="tag" name="tag">
+      <option value="">All tags</option>
+      {{#each tagOptions}}
+        <option value="{{name}}"{{#if selected}} selected{{/if}}>{{name}}</option>
+      {{/each}}
+    </select>
+  </div>
+
+  <div class="journal-search-actions">
+    <button type="submit">Search</button>
+    <a href="/journals">Clear filters</a>
+  </div>
+</form>
+
 {{#if journals}}
   <ul class="journal-list">
     {{#each journals}}
       <li class="journal-card">
         <h2><a href="/journals/{{_id}}">{{title}}</a></h2>
         <span class="journal-visibility">{{privacy}}</span>
+        <p>Created {{createdAtLabel}}</p>
         {{#if description}}<p>{{description}}</p>{{/if}}
+
+        {{#if tags}}
+          <ul class="tag-list">
+            {{#each tags}}<li class="tag-chip">{{name}}</li>{{/each}}
+          </ul>
+        {{/if}}
       </li>
     {{/each}}
   </ul>
 {{else}}
-  <p>Your library is empty. Create a journal to get started.</p>
+  {{#if hasFilters}}
+    <p>No journals match those filters.</p>
+  {{else}}
+    <p>Your library is empty. Create a journal to get started.</p>
+  {{/if}}
 {{/if}}
