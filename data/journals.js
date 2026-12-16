@@ -32,6 +32,7 @@ const ownedJournalFilter = (userId, journalId) => ({
 
 const duplicateTitle = 'You already have a journal with that title';
 const journalTitleKey = (title) => title.trim().toLowerCase().normalize('NFC');
+export const journalCommentsClosed = 'Comments are closed for this journal.';
 export const journalEditConflict = 'This edit form is out of date. Copy any changes you want to keep before opening the latest version.';
 
 const getAvailableTitleKey = async (collection, ownerFilter, title, journalId) => {
@@ -70,6 +71,7 @@ const withStringIds = (journal) => ({
   userId: journal.userId.toString(),
   title: journal.title,
   privacy: journal.privacy ?? 'private',
+  allowComments: journal.allowComments !== false,
   editVersion: journal.editVersion ?? 0,
   createdAtLabel: journalDateFormat.format(journal.createdAt),
   tags: (journal.tags ?? []).map((tag) => ({
@@ -101,6 +103,7 @@ export const createJournal = async (
     titleKey: await getAvailableTitleKey(journalCollection, ownerFilter, title),
     description,
     privacy,
+    allowComments: true,
     createdAt,
     editVersion: 0,
     tags: buildJournalTags(tagInput, userId),
@@ -196,25 +199,15 @@ export const addComment = async (userId, journalId, text) => {
   const author = await getUserById(userId);
   const comment = {_id: new ObjectId(), authorId: ownerFilter.userId, author: author.username, text, createdAt: new Date()};
 
-  // The comments branch stored comments by ID. Convert that shape on the first new comment.
-  const existingComments = {
-    $cond: [
-      {$isArray: '$comments'},
-      '$comments',
-      {$map: {input: {$objectToArray: {$ifNull: ['$comments', {}]}}, as: 'entry', in: '$$entry.v'}}
-    ]
-
-
-
-
-
-
-
-
-  };
   const journalCollection = await journals();
   const journal = await journalCollection.findOneAndUpdate(
-    {_id: ownerFilter._id, userId: {$ne: ownerFilter.userId}, privacy: 'public', deletedAt: null},
+    {
+      _id: ownerFilter._id,
+      userId: {$ne: ownerFilter.userId},
+      privacy: 'public',
+      allowComments: {$ne: false},
+      deletedAt: null
+    },
     [{$set: {comments: {$concatArrays: [storedComments, {$literal: [comment]}]}}}],
     {returnDocument: 'after'}
   );
@@ -260,13 +253,23 @@ export const updateJournal = async (userId, journalId, details) => {
   if (details.privacy !== undefined) changes.privacy = checkPrivacy(details.privacy);
 
   const hasTagInput = details.tags !== undefined;
+  const commentsPrivacy = details.commentsPrivacy;
+  if (commentsPrivacy !== undefined && !['public', 'private'].includes(commentsPrivacy)) {
+    throw 'Comments must be public or private';
+  }
 
-  if (Object.keys(changes).length === 0 && !hasTagInput) throw 'Supply a title, description, visibility, or tags to update';
+  if (Object.keys(changes).length === 0 && !hasTagInput && commentsPrivacy === undefined) {
+    throw 'Supply a title, description, visibility, comments setting, or tags to update';
+  }
 
   const journalCollection = await journals();
   const current = await journalCollection.findOne(filter);
   if (!current) throw 'Journal not found';
   if ((current.editVersion ?? 0) !== editVersion) throw journalEditConflict;
+
+  if (commentsPrivacy !== undefined && (changes.privacy ?? current.privacy) === 'public') {
+    changes.allowComments = commentsPrivacy === 'public';
+  }
   
   if (hasTagInput) {
     changes.tags = buildJournalTags(details.tags, userId, current.tags);
@@ -275,13 +278,14 @@ export const updateJournal = async (userId, journalId, details) => {
   if (changes.title !== undefined) {
     if (changes.title === (current.title ?? current.name)) {
       delete changes.title;
-      if (Object.keys(changes).length === 0 && !hasTagInput) return withStringIds(current);
     } else {
       changes.titleKey = await getAvailableTitleKey(
         journalCollection, activeJournalsOwnedBy(userId), changes.title, filter._id
       );
     }
   }
+
+  if (Object.keys(changes).length === 0) return withStringIds(current);
 
   const versionFilter = current.editVersion === undefined ? {$exists: false} : editVersion;
   let journal;

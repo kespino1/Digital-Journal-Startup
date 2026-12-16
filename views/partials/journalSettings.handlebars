@@ -47,14 +47,36 @@
         <textarea id="settings-description" name="description" rows="3"{{#if detailsConflict}} readonly{{/if}}>{{settingsDetails.description}}</textarea>
         <label for="settings-tags">Tags (comma-separated)</label>
         <input id="settings-tags" name="tags" value="{{settingsDetails.tags}}"{{#if detailsConflict}} readonly{{/if}} />
-        <label for="settings-privacy">Visibility</label>
-        <select id="settings-privacy" name="privacy" aria-describedby="settings-privacy-hint"{{#if detailsConflict}} disabled{{/if}}>
-          <option value="private"{{#unless settingsDetails.publicSelected}} selected{{/unless}}>Private</option>
-          <option value="public"{{#if settingsDetails.publicSelected}} selected{{/if}}>Public</option>
-        </select>
-        <p id="settings-privacy-hint" class="settings-hint">Private journals are visible to you and people you’ve shared them with.</p>
         {{#if detailsConflict}}
           <a class="settings-reload" href="/journals/{{journal._id}}?settings=1">Open latest version</a>
+        {{else}}
+          <button type="submit">Save changes</button>
+        {{/if}}
+      </form>
+    </details>
+
+    <details class="settings-details"{{#if securityOpen}} open{{/if}}>
+      <summary>Security</summary>
+      {{#if securityError}}<p class="error" role="alert">{{securityError}}</p>{{/if}}
+      <form method="POST" action="/journals/{{journal._id}}/edit" data-journal-security>
+        <input type="hidden" name="fromSettings" value="security" />
+        <input type="hidden" name="editVersion" value="{{securitySettings.editVersion}}" />
+        <label for="settings-privacy">Visibility</label>
+        <select id="settings-privacy" name="privacy" aria-describedby="settings-privacy-hint"{{#if securityConflict}} disabled{{/if}}>
+          <option value="private"{{#unless securitySettings.publicSelected}} selected{{/unless}}>Private</option>
+          <option value="public"{{#if securitySettings.publicSelected}} selected{{/if}}>Public</option>
+        </select>
+        <p id="settings-privacy-hint" class="settings-hint">Private journals are visible to you and people you’ve shared them with.</p>
+        <div data-comments-setting{{#unless securitySettings.publicSelected}} hidden{{/unless}}>
+          <label for="settings-comments">Comments</label>
+          <select id="settings-comments" name="commentsPrivacy" aria-describedby="settings-comments-hint"{{#if securityConflict}} disabled{{else}}{{#unless securitySettings.publicSelected}} disabled{{/unless}}{{/if}}>
+            <option value="public"{{#if securitySettings.commentsPublic}} selected{{/if}}>Public</option>
+            <option value="private"{{#unless securitySettings.commentsPublic}} selected{{/unless}}>Private</option>
+          </select>
+          <p id="settings-comments-hint" class="settings-hint">Private hides existing comments and closes posting. Choose Public to show them again.</p>
+        </div>
+        {{#if securityConflict}}
+          <a class="settings-reload" href="/journals/{{journal._id}}?settings=security">Open latest version</a>
         {{else}}
           <button type="submit">Save changes</button>
         {{/if}}

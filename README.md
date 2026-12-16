@@ -22,12 +22,13 @@ Keep the app running while you use it. Before running a different branch or a pu
 1. Create an account, sign in, and choose **My Journals → Create a journal**. Create a private journal.
 2. Open the journal and choose **New page**. Add text, change its font or color, upload a PNG or JPEG up to 256 KB, or add a sketch. Save and view the page, then open **Edit page** to change it.
 3. Sign out and sign back in. Reopen the journal and verify that the page is still there.
-4. Open the gear, expand **Edit journal details**, set **Visibility** to **Public**, and save. In another browser profile or a private window, sign in with a second account, open the journal URL, and post a comment. The comment list updates without a page reload.
+4. Open the gear, expand **Security**, set **Visibility** to **Public**, and save. In another browser profile or a private window, sign in with a second account, open the journal URL, and post a comment. The comment list updates without a page reload.
 5. As the owner, switch the journal to **Private** and verify that comments are hidden. Switch it back to **Public** and confirm that the previous comments reappear.
-6. As the owner, use **Delete comment** beside a comment and verify that it disappears. Refresh as the second account to verify that the deletion persisted and that the viewer has no delete control.
+6. While the journal is public, set **Comments** to **Private** in **Security**. Verify viewers can still read the journal and that the comment section returns when **Comments** is set back to **Public**.
+7. As the owner, use **Delete comment** beside a comment and verify that it disappears. Refresh as the second account to verify that the deletion persisted and that the viewer has no delete control.
 
 ## Data and access
 
 The Express app renders Handlebars views and stores data in MongoDB. The `users` collection stores accounts and bcrypt password hashes. The `journals` collection stores each book's owner, visibility, and comments. The `pages` collection stores page content, formatting, media, and a reference to its parent journal.
 
-Owners can manage their journals and pages. Signed-in readers can view and comment on public journals. Switching a journal to private hides its comments and blocks new ones while keeping existing comments available for when it becomes public again.
+Owners can manage their journals and pages. Signed-in readers can view public journals and post when comments are public. Making a journal private or closing comments hides existing comments and stops new posts. When the journal and its comments are both public again, the saved comments reappear.
