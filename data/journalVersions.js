@@ -70,7 +70,8 @@ export const getJournalVersion = async (journalId, versionId) => {
   return {
     ...version,
     _id: version._id.toString(),
-    journalId: version.journalId.toString()
+    journalId: version.journalId.toString(),
+    createdAtLabel: version.createdAt instanceof Date ? savedAtFormat.format(version.createdAt) : ''
   };
 };
 

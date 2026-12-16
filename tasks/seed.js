@@ -56,6 +56,33 @@ const seed = async () => {
     new Date('2026-04-10T08:00:00.000Z')
   );
 
+  const filterJournal = await journals.createJournal(
+    owner._id,
+    'School Journal',
+    'A separate journal for testing filtering by tags.',
+    'private',
+    'filter, draft',
+    new Date('2025-04-10T08:00:00.000Z')
+  );
+
+  const travelNotes = await journals.createJournal(
+    owner._id,
+    'Travel Notes',
+    'A journal for traveling.',
+    'private',
+    'travel',
+    new Date('2023-02-10T08:00:00.000Z')
+  );
+
+  const weekendPlans = await journals.createJournal(
+    owner._id,
+    'Weekend Plans',
+    'A journal for weekend plans.',
+    'private',
+    'plans',
+    new Date('2023-02-10T08:00:00.000Z')
+  );
+
   await shareLinks.addUserPermission(privateJournal._id, editor.username, 'edit');
   await shareLinks.addUserPermission(privateJournal._id, viewer.username, 'view');
   await shareLinks.addUserPermission(publicJournal._id, editor.username, 'edit');
@@ -107,6 +134,11 @@ const seed = async () => {
     publicJournal,
     'Cybersecurity Notes',
     'Cybersecurity class notes.'
+  );
+  await createPage(
+    weekendPlans,
+    'Saturday Plans',
+    'Travel to the city!'
   );
   await pages.createJournalPage(editorJournal._id, {
     title: 'Editor-owned journal',
