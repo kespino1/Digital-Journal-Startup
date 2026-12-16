@@ -1,11 +1,11 @@
 import {ObjectId} from 'mongodb';
 import {journals, pages} from '../config/mongoCollections.js';
 import {checkId, checkString} from '../helpers.js';
+import {maxPageTextLength, pageFonts, pageFontSizes, readTextRuns, textStyle} from './pageText.js';
 
-export const pageFonts = ['Georgia', 'Arial', 'Verdana', 'Courier New'];
-export const pageFontSizes = [14, 16, 18, 22, 28, 36];
 export const maxPageMediaBytes = 256 * 1024;
 export const pageConflict = 'This page changed since you opened it. Open the latest page before saving or deleting.';
+export const pageOrderConflict = 'The page list changed. Review the current order and try again.';
 export const pageNotFound = 'Page not found';
 
 const pngHeader = Buffer.from('89504e470d0a1a0a', 'hex');
@@ -50,8 +50,8 @@ const mediaContent = (value, type) => {
 const readPageFields = (body, previous = []) => {
   const title = checkString(body.title, 'page title');
   if (title.length > 100) throw 'Page titles must be 100 characters or fewer.';
-  const text = body.text;
-  if (typeof text !== 'string' || text.length > 12000) {
+  const text = typeof body.text === 'string' ? body.text.replace(/\r\n?/g, '\n') : body.text;
+  if (typeof text !== 'string' || text.length > maxPageTextLength) {
     throw 'Page text must be 12,000 characters or fewer.';
   }
 
@@ -71,12 +71,21 @@ const readPageFields = (body, previous = []) => {
   }
 
   const oldText = previous.find((element) => element.type === 'text');
+  const hasStyleFields = ['fontFamily', 'fontSize', 'color', 'bold', 'italic'].some((field) => body[field] !== undefined);
+  const style = hasStyleFields
+    ? {fontFamily, fontSize, color, bold: body.bold === 'on', italic: body.italic === 'on'}
+    : textStyle(oldText?.style);
   const textElement = {
     _id: oldText?._id ?? new ObjectId(),
     type: 'text',
     content: text,
-    style: {fontFamily, fontSize, color, bold: body.bold === 'on', italic: body.italic === 'on'}
+    style
   };
+  if (body.textRuns !== undefined && body.textRuns !== '') {
+    textElement.runs = readTextRuns(body.textRuns, text);
+  } else if (oldText?.content === text && oldText.runs && !hasStyleFields) {
+    textElement.runs = oldText.runs;
+  }
   const elements = [textElement];
   const image = readMediaElement(body, previous, 'image', alt.trim());
   const drawing = readMediaElement(body, previous, 'drawing', 'Drawing');
@@ -124,13 +133,23 @@ const pageRevisionFilter = ({editVersion, restoreId}) => ({
 
 const pageDateFormat = new Intl.DateTimeFormat('en-US', {dateStyle: 'medium'});
 
-export const listJournalPages = async (journalId) => {
+export const orderJournalPages = (items, pageOrder = []) => {
+  const positions = new Map(pageOrder.map((id, index) => [id.toString(), index]));
+  const position = (page) => positions.get(page._id.toString()) ?? pageOrder.length;
+  return [...items].sort((a, b) =>
+    position(a) - position(b) ||
+    (a.pageNumber ?? 0) - (b.pageNumber ?? 0) ||
+    a._id.toString().localeCompare(b._id.toString())
+  );
+};
+
+export const listJournalPages = async (journalId, pageOrder) => {
   const collection = await pages();
   const items = await collection.find(
     {journalId: new ObjectId(checkId(journalId, 'journal id'))},
     {projection: {title: 1, pageNumber: 1, createdAt: 1, elements: {$elemMatch: {type: 'text'}}}}
-  ).sort({pageNumber: 1, _id: 1}).toArray();
-  return items.map(({_id, title, pageNumber, createdAt, elements}) => {
+  ).toArray();
+  return orderJournalPages(items, pageOrder).map(({_id, title, pageNumber, createdAt, elements}) => {
     const text = elements?.[0]?.content;
     const preview = typeof text === 'string' ? text.trim().replace(/\s+/g, ' ') : '';
     const characters = [...preview];
@@ -142,6 +161,30 @@ export const listJournalPages = async (journalId) => {
       preview: characters.length > 160 ? characters.slice(0, 160).join('') + '…' : preview
     };
   });
+};
+
+export const saveJournalPageOrder = async (journal, original, desired, version) => {
+  const validOrder = (value) => typeof value === 'string' && /^(?:[a-f0-9]{24})(?:,[a-f0-9]{24})*$/i.test(value);
+  if (!validOrder(original) || !validOrder(desired)) throw 'Choose a valid page order.';
+
+  const submitted = desired.split(',');
+  const current = await listJournalPages(journal._id, journal.pageOrder);
+  const currentIds = new Set(current.map((page) => page._id));
+  if (current.map((page) => page._id).join(',') !== original ||
+      String(journal.pageOrderVersion ?? 0) !== version) throw pageOrderConflict;
+  if (submitted.length !== currentIds.size || new Set(submitted).size !== currentIds.size ||
+      !submitted.every((id) => currentIds.has(id))) throw 'The new order must include each page once.';
+  if (original === desired) return;
+
+  const collection = await journals();
+  const versionFilter = journal.pageOrderVersion === undefined
+    ? {$exists: false}
+    : journal.pageOrderVersion;
+  const result = await collection.updateOne(
+    {_id: new ObjectId(journal._id), deletedAt: null, pageOrderVersion: versionFilter},
+    {$set: {pageOrder: submitted}, $inc: {pageOrderVersion: 1}}
+  );
+  if (!result.matchedCount) throw pageOrderConflict;
 };
 
 export const getJournalPage = async (journalId, pageId) => {
