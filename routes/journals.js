@@ -3,6 +3,7 @@ import {
   addComment, createJournal, deleteJournal, deleteJournalComment, getReadableJournal, journalEditConflict, listOwnedJournals, updateJournal
 } from '../data/journals.js';
 import { getAllJournalPermissions, getUserPermission, grantJournalEditing, updateUserPermission } from '../data/shareLink.js';
+import { getJournalVersions } from '../data/journalVersions.js';
 import { requireAuthentication } from '../middleware.js';
 import { loadJournalPages, registerPageRoutes } from './pages.js';
 
@@ -186,13 +187,22 @@ router.route('/new')
 const journalSettingsUrl = (journalId) => `/journals/${journalId}?settings=1`;
 
 const renderJournal = async (req, res, status = 200, feedback = {}) => {
-  const {journal, isOwner} = res.locals;
+  const {journal, isOwner, canEditJournalPages} = res.locals;
   try {
-    const permissions = isOwner ? await getAllJournalPermissions(journal._id) : [];
+    const recentVersionLimit = 5;
+    const [permissions, versions] = await Promise.all([
+      isOwner ? getAllJournalPermissions(journal._id) : [],
+      canEditJournalPages ? getJournalVersions(journal._id, recentVersionLimit + 1) : []
+    ]);
     const editors = permissions.filter(({permission}) => permission === 'edit');
     return await loadJournalPages(req, res, () => res.status(status).render('journal/single', {
       title: journal.title,
       editors,
+      recentVersions: versions.slice(0, recentVersionLimit),
+      moreVersions: versions.length > recentVersionLimit,
+      historyOpen: canEditJournalPages && ['1', 'saved', 'error'].includes(req.query.history),
+      versionSaved: req.query.history === 'saved',
+      versionSaveError: req.query.history === 'error',
       settingsOpen: isOwner && (req.query.settings === '1' || status >= 400),
       settingsDetails: {
         title: journal.title,
@@ -268,10 +278,10 @@ router.post(['/:journalId/comments', '/:journalId/comments/complete'], async (re
     const message = status === 400 ? error : 'Could not add comment.';
     if (asynchronous) return res.status(status).json({error: message});
     if (status !== 400) return renderJournalError(res, error);
-    return loadJournalPages(req, res, () => res.status(400).render('journal/single', {
-      title: res.locals.journal.title, commentError: message,
+    return renderJournal(req, res, 400, {
+      commentError: message,
       commentText: typeof comment === 'string' ? comment : ''
-    }));
+    });
   }
 });
 

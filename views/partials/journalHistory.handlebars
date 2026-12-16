@@ -1,0 +1,36 @@
+<details class="journal-history" name="journal-popover" data-journal-popover{{#if historyOpen}} open{{/if}}>
+  <summary class="journal-icon-button journal-history-toggle" aria-label="History">
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 7v5l3 2" />
+    </svg>
+    <span>History</span>
+  </summary>
+  <section class="journal-popover journal-history-popup{{#if isOwner}} journal-history-popup-owner{{/if}}"
+    aria-labelledby="journal-history-title">
+    <h2 id="journal-history-title">Version history</h2>
+    <form action="/journalVersion/{{journal._id}}/save" method="POST" class="journal-save-version">
+      <input type="hidden" name="fromHistory" value="1" />
+      <button type="submit" aria-describedby="version-save-description">Save version</button>
+    </form>
+    <p id="version-save-description" class="settings-hint">Save a snapshot of this journal.</p>
+    {{#if versionSaved}}<p class="success" role="status">Version saved.</p>{{/if}}
+    {{#if versionSaveError}}<p class="error" role="alert">Could not save a version. Try again.</p>{{/if}}
+    {{#if recentVersions}}
+      <ol class="journal-version-list">
+        {{#each recentVersions}}
+          <li>
+            <div>
+              <strong>Version {{versionNumber}}</strong>
+              {{#if createdAtLabel}}<span>{{createdAtLabel}}</span>{{/if}}
+            </div>
+            <a href="/journalVersion/{{../journal._id}}/{{_id}}?from=journal" aria-label="View version {{versionNumber}}">View</a>
+          </li>
+        {{/each}}
+      </ol>
+      {{#if moreVersions}}<a class="journal-history-all" href="/journalVersion/{{journal._id}}">View all versions</a>{{/if}}
+    {{else}}
+      <p class="journal-history-empty">No saved versions yet.</p>
+    {{/if}}
+  </section>
+</details>

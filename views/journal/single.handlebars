@@ -20,19 +20,16 @@
       <span class="journal-visibility">{{journal.privacy}}</span>
     </div>
 
-    {{#if isOwner}}{{> journalSettings}}{{/if}}
+    {{#if canEditJournalPages}}
+      <div class="journal-detail-controls">
+        {{> journalHistory}}
+        {{#if isOwner}}{{> journalSettings}}{{/if}}
+      </div>
+      <script src="/public/js/journal-popovers.js" defer></script>
+    {{/if}}
   </div>
 
   {{> journalPages}}
-  {{#if canEditJournalPages}}
-    <div class="journal-actions">
-      <a href="/journalVersion/{{journal._id}}">View History</a>
-      <form method="POST" action="/journalVersion/{{journal._id}}/save">
-        <button type="submit">Save Journal Version</button>
-      </form>
-    </div>
-  {{/if}}
-
   {{#if showComments}}
     <section class="journal-discussion" aria-labelledby="comments-heading">
       <h2 id="comments-heading">Comments</h2>

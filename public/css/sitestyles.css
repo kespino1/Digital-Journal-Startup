@@ -490,7 +490,7 @@ main .journal-primary-link {
 .signed-in main h1,
 .journal-rows h2,
 .journal-entry h3,
-.journal-settings h2 {
+.journal-popover h2 {
   color: var(--blue);
 }
 
@@ -617,7 +617,7 @@ summary:focus-visible {
   outline-offset: 3px;
 }
 
-.journal-settings-popup {
+.journal-popover {
   position: absolute;
   z-index: 2;
   top: 3.4rem;
@@ -630,7 +630,7 @@ summary:focus-visible {
   box-shadow: 0 0.55rem 1.25rem #341f221a;
 }
 
-.journal-settings-popup::before {
+.journal-popover::before {
   position: absolute;
   top: -0.43rem;
   right: 0.9rem;
@@ -650,7 +650,7 @@ summary:focus-visible {
   gap: 0.25rem;
 }
 
-.journal-settings h2 {
+.journal-popover h2 {
   margin: 0;
   font-size: clamp(1.45rem, 3vw, 2.6rem);
 }
@@ -814,4 +814,95 @@ main .settings-delete a:hover {
 
 .journal-search-actions button {
   margin: 0;
+}
+
+.journal-detail-controls {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.journal-history-toggle {
+  display: flex;
+  width: auto;
+  align-items: center;
+  gap: 0.4rem;
+  padding-inline: 0.65rem;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.journal-history-popup {
+  width: min(100%, 29rem);
+}
+
+.journal-history-popup::before {
+  right: 2.75rem;
+}
+
+.journal-history-popup-owner::before {
+  right: 6rem;
+}
+
+.journal-save-version button {
+  width: 100%;
+  margin-top: 0.85rem;
+}
+
+.journal-version-list {
+  padding: 0;
+  margin: 1rem 0 0;
+  list-style: none;
+}
+
+.journal-version-list li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.6rem;
+  border-top: 1px solid var(--line);
+  padding: 0.6rem 0;
+}
+
+.journal-version-list span {
+  display: block;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.journal-version-list a,
+.journal-history-all {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+}
+
+.journal-history-empty {
+  border-top: 1px solid var(--line);
+  padding-top: 0.75rem;
+}
+
+@media (max-width: 42rem) {
+  .journal-history-toggle {
+    width: 2.75rem;
+    justify-content: center;
+    padding: 0;
+  }
+
+  .journal-history-toggle span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .journal-history-popup::before {
+    right: 0.9rem;
+  }
+
+  .journal-history-popup-owner::before {
+    right: 4.15rem;
+  }
 }

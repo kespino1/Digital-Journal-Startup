@@ -1,14 +1,14 @@
-<details class="journal-settings" id="journal-settings"{{#if settingsOpen}} open{{/if}}>
+<details class="journal-settings" id="journal-settings" name="journal-popover" data-journal-popover{{#if settingsOpen}} open{{/if}}>
   <summary class="journal-icon-button" aria-label="Journal settings">
     <svg viewBox="0 0 24 24" aria-hidden="true">
       <path d="M9 3h6l.6 2.9 2.5 1.5 2.8-.8 2 3.5-2.2 2v2.8l2.2 2-2 3.5-2.8-.8-2.5 1.5L15 24H9l-.6-2.9-2.5-1.5-2.8.8-2-3.5 2.2-2v-2.8l-2.2-2 2-3.5 2.8.8 2.5-1.5Z" transform="translate(1.2 -0.1) scale(.9)"/>
       <circle cx="12" cy="12" r="3.1"/>
     </svg>
   </summary>
-  <section class="journal-settings-popup" aria-labelledby="journal-settings-title">
+  <section class="journal-popover journal-settings-popup" aria-labelledby="journal-settings-title">
     <div class="journal-settings-heading">
       <h2 id="journal-settings-title">Journal settings</h2>
-      <button type="button" class="journal-icon-button settings-close" aria-label="Close journal settings" hidden>×</button>
+      <button type="button" class="journal-icon-button settings-close" data-popover-close aria-label="Close journal settings" hidden>×</button>
     </div>
     <h3>Add a user to this journal</h3>
     <form action="/journals/{{journal._id}}/share" method="POST" class="settings-add-user">
@@ -60,4 +60,3 @@
     </div>
   </section>
 </details>
-<script src="/public/js/journal-settings.js" defer></script>

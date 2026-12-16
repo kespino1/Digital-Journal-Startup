@@ -9,20 +9,27 @@ export const addJournalVersion = async (journalId) => {
   const journalCollection = await journals();
   const pageCollection = await pages();
   const versionCollection = await journalVersions();
-  const journal = await journalCollection.findOne({_id: journalObjectId, deletedAt: null});
-  if (!journal) throw 'Journal not found';
-
-  const journalPages = await pageCollection.find({journalId: journalObjectId}).toArray();
   const latestVersion = await versionCollection.find(
     {journalId: journalObjectId},
     {projection: {versionNumber: 1}}
   ).sort({versionNumber: -1}).limit(1).next();
-  const versionNumber = (latestVersion?.versionNumber ?? 0) + 1;
+  const journal = await journalCollection.findOneAndUpdate(
+    {_id: journalObjectId, deletedAt: null},
+    [{$set: {lastVersionNumber: {$add: [
+      {$max: [{$ifNull: ['$lastVersionNumber', 0]}, latestVersion?.versionNumber ?? 0]},
+      1
+    ]}}}],
+    {returnDocument: 'after'}
+  );
+  if (!journal) throw 'Journal not found';
+
+  const {lastVersionNumber: versionNumber, ...snapshotJournal} = journal;
+  const journalPages = await pageCollection.find({journalId: journalObjectId}).toArray();
 
   const version = {
     journalId: journalObjectId,
     versionNumber,
-    content: {journal, pages: journalPages},
+    content: {journal: snapshotJournal, pages: journalPages},
     createdAt: new Date()
   };
   const result = await versionCollection.insertOne(version);
@@ -31,15 +38,21 @@ export const addJournalVersion = async (journalId) => {
   return versionCollection.findOne({_id: result.insertedId});
 };
 
-export const getJournalVersions = async (journalId) => {
+const savedAtFormat = new Intl.DateTimeFormat('en-US', {dateStyle: 'medium', timeStyle: 'short'});
+
+export const getJournalVersions = async (journalId, limit = 0) => {
   const journalObjectId = new ObjectId(checkId(journalId, 'Journal ID'));
   const versionCollection = await journalVersions();
-  const versions = await versionCollection.find({journalId: journalObjectId}).sort({versionNumber: -1}).toArray();
+  const versions = await versionCollection.find(
+    {journalId: journalObjectId},
+    {projection: {journalId: 1, versionNumber: 1, createdAt: 1}}
+  ).sort({versionNumber: -1, _id: -1}).limit(limit).toArray();
 
   return versions.map((version) => ({
     ...version,
     _id: version._id.toString(),
-    journalId: version.journalId.toString()
+    journalId: version.journalId.toString(),
+    createdAtLabel: version.createdAt instanceof Date ? savedAtFormat.format(version.createdAt) : ''
   }));
 };
 
@@ -94,6 +107,7 @@ export const restoreJournalVersion = async (userId, journalId, versionId, userna
   delete restoredJournalFields.userId;
   delete restoredJournalFields.createdAt;
   delete restoredJournalFields.editVersion;
+  delete restoredJournalFields.lastVersionNumber;
   delete restoredJournalFields.deletedAt;
 
   const editVersionFilter = currentJournal.editVersion === undefined ? {$exists: false} : currentJournal.editVersion;
