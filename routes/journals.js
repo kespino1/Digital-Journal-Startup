@@ -2,7 +2,7 @@ import { Router } from 'express';
 import {
   addComment, createJournal, deleteJournal, deleteJournalComment, getReadableJournal, journalCommentsClosed, journalEditConflict, updateJournal
 } from '../data/journals.js';
-import { getAllJournalPermissions, getUserPermission, grantJournalEditing, updateUserPermission } from '../data/shareLink.js';
+import { getAllJournalPermissions, getUserPermission, grantJournalEditing, removeUserPermission, updateUserPermission } from '../data/shareLink.js';
 import { getJournalVersions } from '../data/journalVersions.js';
 import { requireAuthentication } from '../middleware.js';
 import { loadJournalPages, registerPageRoutes } from './pages.js';
@@ -128,10 +128,13 @@ const renderJournal = async (req, res, status = 200, feedback = {}) => {
       isOwner ? getAllJournalPermissions(journal._id) : [],
       canEditJournalPages ? getJournalVersions(journal._id, recentVersionLimit + 1) : []
     ]);
-    const editors = permissions.filter(({permission}) => permission === 'edit');
+    const collaborators = permissions.map(({username, permission}) => ({
+      username,
+      canEdit: permission === 'edit'
+    }));
     return await loadJournalPages(req, res, () => res.status(status).render('journal/single', {
       title: journal.title,
-      editors,
+      collaborators,
       recentVersions: versions.slice(0, recentVersionLimit),
       moreVersions: versions.length > recentVersionLimit,
       historyOpen: canEditJournalPages && ['1', 'saved', 'error'].includes(req.query.history),
@@ -272,13 +275,18 @@ router.post('/:journalId/share', requireJournalOwner, async (req, res) => {
 });
 
 router.post('/:journalId/deleteShare', requireJournalOwner, async (req, res) => {
+  const {'share-username': username, revoke} = req.body ?? {};
   try {
-    await updateUserPermission(res.locals.journal._id, req.body?.['share-username'], 'view');
+    if (revoke === '1') {
+      await removeUserPermission(res.locals.journal._id, username);
+    } else {
+      await updateUserPermission(res.locals.journal._id, username, 'view');
+    }
     return res.redirect(303, journalSettingsUrl(res.locals.journal._id));
   } catch (error) {
     const status = typeof error === 'string' ? 400 : 500;
     return renderJournal(req, res, status, {
-      shareError: status === 400 ? error : 'Could not remove editing access.'
+      shareError: status === 400 ? error : 'Could not update sharing access.'
     });
   }
 });

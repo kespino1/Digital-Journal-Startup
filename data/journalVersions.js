@@ -97,7 +97,13 @@ export const restoreJournalVersion = async (userId, journalId, versionId, userna
     if (!page || typeof page !== 'object' || Array.isArray(page) || !ObjectId.isValid(page._id)) {
       throw 'Stored journal version contains an invalid page';
     }
-    return {...page, _id: new ObjectId(page._id.toString()), journalId: journalObjectId};
+    return {
+      ...page,
+      _id: new ObjectId(page._id.toString()),
+      journalId: journalObjectId,
+      editVersion: Number.isSafeInteger(page.editVersion) ? page.editVersion : 0,
+      restoreId: new ObjectId().toHexString()
+    };
   });
 
   await addJournalVersion(journalId);
@@ -106,6 +112,8 @@ export const restoreJournalVersion = async (userId, journalId, versionId, userna
   delete restoredJournalFields._id;
   delete restoredJournalFields.userId;
   delete restoredJournalFields.createdAt;
+  delete restoredJournalFields.privacy;
+  delete restoredJournalFields.allowComments;
   delete restoredJournalFields.editVersion;
   delete restoredJournalFields.lastVersionNumber;
   delete restoredJournalFields.deletedAt;

@@ -70,7 +70,8 @@ router.get('/:journalId/:versionId', requireAuthentication, async (req, res) => 
       historyUrl: req.query.from === 'journal'
         ? `/journals/${journal._id}?history=1`
         : `/journalVersion/${journal._id}`,
-      pages: snapshotPages.map((page) => ({...page, _id: page._id.toString()})),
+      pages: snapshotPages.toSorted((a, b) => a.pageNumber - b.pageNumber)
+        .map((page) => ({...page, _id: page._id.toString()})),
       canEditJournalPages: true
     });
   } catch (error) {

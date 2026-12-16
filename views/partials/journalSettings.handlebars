@@ -19,15 +19,18 @@
     </form>
     {{#if shareError}}<p class="error" role="alert">{{shareError}}</p>{{/if}}
     <p class="settings-hint">Added users can edit this journal.</p>
-    {{#if editors}}
-      <ul class="journal-editors" aria-label="Journal editors">
-        {{#each editors}}
+    {{#if collaborators}}
+      <ul class="journal-editors" aria-label="People with journal access">
+        {{#each collaborators}}
           <li>
             <strong>@{{username}}</strong>
-            <span>Can edit</span>
+            <span>{{#if canEdit}}Can edit{{else}}Can view{{/if}}</span>
             <form method="POST" action="/journals/{{../journal._id}}/deleteShare">
               <input type="hidden" name="share-username" value="{{username}}" />
-              <button type="submit" class="journal-icon-button" aria-label="Remove editing access for {{username}}">×</button>
+              {{#if canEdit}}
+                <button type="submit" aria-label="Remove editing access for {{username}}">View only</button>
+              {{/if}}
+              <button type="submit" name="revoke" value="1" aria-label="Remove access for {{username}}">Remove access</button>
             </form>
           </li>
         {{/each}}

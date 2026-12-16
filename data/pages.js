@@ -16,11 +16,14 @@ const pageFilter = (journalId, pageId) => ({
   _id: new ObjectId(checkId(pageId, 'page id'))
 });
 
+const pageRevision = ({editVersion = 0, restoreId}) =>
+  restoreId ? `${restoreId}:${editVersion}` : editVersion;
+
 const withStringIds = (page) => ({
   ...page,
   _id: page._id.toString(),
   journalId: page.journalId.toString(),
-  editVersion: page.editVersion ?? 0
+  editVersion: pageRevision(page)
 });
 
 const mediaContent = (value, type) => {
@@ -100,10 +103,24 @@ const readMediaElement = (body, previous, type, alt) => {
 };
 
 const checkVersion = (submitted) => {
+  if (typeof submitted === 'string' && /^[a-f0-9]{24}(?::[0-9]+)?$/.test(submitted)) return submitted;
   const version = typeof submitted === 'string' && /^\d+$/.test(submitted) ? Number(submitted) : submitted;
   if (!Number.isSafeInteger(version) || version < 0) throw pageConflict;
   return version;
 };
+
+const getPageForChange = async (collection, filter, submittedRevision) => {
+  const revision = checkVersion(submittedRevision);
+  const page = await collection.findOne(filter);
+  if (!page) throw pageNotFound;
+  if (pageRevision(page) !== revision) throw pageConflict;
+  return page;
+};
+
+const pageRevisionFilter = ({editVersion, restoreId}) => ({
+  editVersion: editVersion ?? {$exists: false},
+  restoreId: restoreId ?? {$exists: false}
+});
 
 const pageDateFormat = new Intl.DateTimeFormat('en-US', {dateStyle: 'medium'});
 
@@ -167,16 +184,20 @@ export const createJournalPage = async (journalId, body) => {
 
 export const updateJournalPage = async (journalId, pageId, body) => {
   const filter = pageFilter(journalId, pageId);
-  const version = checkVersion(body.editVersion);
   const collection = await pages();
-  const current = await collection.findOne(filter);
-  if (!current) throw pageNotFound;
-  if ((current.editVersion ?? 0) !== version) throw pageConflict;
+  const current = await getPageForChange(collection, filter, body.editVersion);
+  const changes = {...readPageFields(body, current.elements), updatedAt: new Date()};
+  // Pages saved with the earlier local patch stored the revision as a string.
+  if (typeof current.editVersion === 'string') {
+    changes.restoreId = current.editVersion;
+    changes.editVersion = 1;
+  } else {
+    changes.editVersion = (current.editVersion ?? 0) + 1;
+  }
 
-  const editVersion = current.editVersion === undefined ? {$exists: false} : version;
   const page = await collection.findOneAndUpdate(
-    {...filter, editVersion},
-    {$set: {...readPageFields(body, current.elements), updatedAt: new Date()}, $inc: {editVersion: 1}},
+    {...filter, ...pageRevisionFilter(current)},
+    {$set: changes},
     {returnDocument: 'after'}
   );
   if (!page) throw pageConflict;
@@ -185,10 +206,9 @@ export const updateJournalPage = async (journalId, pageId, body) => {
 
 export const deleteJournalPage = async (journalId, pageId, submittedVersion) => {
   const filter = pageFilter(journalId, pageId);
-  const editVersion = checkVersion(submittedVersion);
   const collection = await pages();
-  const versionFilter = editVersion === 0 ? {$or: [{editVersion}, {editVersion: {$exists: false}}]} : {editVersion};
-  const result = await collection.deleteOne({...filter, ...versionFilter});
+  const current = await getPageForChange(collection, filter, submittedVersion);
+  const result = await collection.deleteOne({...filter, ...pageRevisionFilter(current)});
   if (!result.acknowledged) throw new Error('Could not delete page');
   if (result.deletedCount === 0) {
     if (await collection.findOne(filter, {projection: {_id: 1}})) throw pageConflict;

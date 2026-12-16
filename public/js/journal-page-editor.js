@@ -24,7 +24,7 @@ imageFile.addEventListener('change', () => {
   imageFile.setCustomValidity('');
   imageHelp.textContent = '';
   imagePreview.hidden = true;
-  imagePreview.removeAttribute('src');
+  imagePreview.replaceChildren();
   if (!file) return;
 
   if (file.size > mediaLimit || !['image/png', 'image/jpeg'].includes(file.type)) {
@@ -39,7 +39,11 @@ imageFile.addEventListener('change', () => {
   reader.addEventListener('load', () => {
     if (imageFile.files[0] !== file) return;
     fields.imageData.value = reader.result;
-    imagePreview.src = reader.result;
+    const image = new Image();
+    image.className = 'journal-page-preview';
+    image.alt = 'Selected image preview';
+    image.src = reader.result;
+    imagePreview.replaceChildren(image);
     imagePreview.hidden = false;
     imageFile.setCustomValidity('');
     if (fields.removeimage) fields.removeimage.checked = false;

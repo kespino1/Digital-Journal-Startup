@@ -149,7 +149,7 @@ export const removeUserPermission = async (journalId, username) => {
   if (!journal) throw `Journal with ID ${journalId} does not exist`;
 
   const shareLinkCollection = await shareLinks();
-  const deletionInfo = await shareLinkCollection.deleteOne({
+  const deletionInfo = await shareLinkCollection.deleteMany({
     journalId: new ObjectId(journalId),
     ...usernameMatches(user.username)
   });
