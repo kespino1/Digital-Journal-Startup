@@ -47,6 +47,12 @@
         <textarea id="settings-description" name="description" rows="3"{{#if detailsConflict}} readonly{{/if}}>{{settingsDetails.description}}</textarea>
         <label for="settings-tags">Tags (comma-separated)</label>
         <input id="settings-tags" name="tags" value="{{settingsDetails.tags}}"{{#if detailsConflict}} readonly{{/if}} />
+        <label for="settings-privacy">Visibility</label>
+        <select id="settings-privacy" name="privacy" aria-describedby="settings-privacy-hint"{{#if detailsConflict}} disabled{{/if}}>
+          <option value="private"{{#unless settingsDetails.publicSelected}} selected{{/unless}}>Private</option>
+          <option value="public"{{#if settingsDetails.publicSelected}} selected{{/if}}>Public</option>
+        </select>
+        <p id="settings-privacy-hint" class="settings-hint">Private journals are visible to you and people you’ve shared them with.</p>
         {{#if detailsConflict}}
           <a class="settings-reload" href="/journals/{{journal._id}}?settings=1">Open latest version</a>
         {{else}}

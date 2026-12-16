@@ -49,7 +49,7 @@ const renderJournalForm = (res, body = {}, error, status = error ? 400 : 200) =>
   const {
     title = journal?.title, 
     description = journal?.description, 
-    privacy, 
+    privacy = journal?.privacy,
     tags = (journal?.tags ?? []).map((tag) => tag.name).join(', '),
     editVersion = journal?.editVersion
   } = body;
@@ -206,6 +206,7 @@ const renderJournal = async (req, res, status = 200, feedback = {}) => {
       settingsOpen: isOwner && (req.query.settings === '1' || status >= 400),
       settingsDetails: {
         title: journal.title,
+        publicSelected: journal.privacy === 'public',
         description: journal.description,
         tags: (journal.tags ?? []).map(({name}) => name).join(', '),
         editVersion: journal.editVersion
@@ -237,6 +238,7 @@ router.route('/:journalId/edit')
           detailsConflict: conflict,
           settingsDetails: {
             title: typeof body.title === 'string' ? body.title : '',
+            publicSelected: (body.privacy ?? res.locals.journal.privacy) === 'public',
             description: typeof body.description === 'string' ? body.description : '',
             tags: typeof body.tags === 'string' ? body.tags : '',
             editVersion: body.editVersion
