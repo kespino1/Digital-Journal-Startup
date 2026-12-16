@@ -32,13 +32,13 @@
 
   <form id="password-form" action="/profile/password" method="POST">
     <label for="currentPassword">Current Password</label>
-    <input type="password" id="currentPassword" name="currentPassword" autocomplete="current-password" />
+    <input type="password" id="currentPassword" name="currentPassword" autocomplete="current-password" required />
 
     <label for="newPassword">New Password</label>
-    <input type="password" id="newPassword" name="newPassword" autocomplete="new-password" />
+    <input type="password" id="newPassword" name="newPassword" autocomplete="new-password" required />
 
     <label for="confirmNewPassword">Confirm New Password</label>
-    <input type="password" id="confirmNewPassword" name="confirmNewPassword" autocomplete="new-password" />
+    <input type="password" id="confirmNewPassword" name="confirmNewPassword" autocomplete="new-password" required />
 
     <button type="submit">Change Password</button>
   </form>
