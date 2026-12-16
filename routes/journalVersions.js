@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { requireAuthentication } from '../middleware.js';
 import { getEditableJournal } from '../data/journals.js';
-import { addJournalVersion, getJournalVersion, getJournalVersions, restoreJournalVersion } from '../data/journalVersions.js';
+import { addJournalVersion, getJournalVersion, getJournalVersionPage, getJournalVersions, restoreJournalVersion } from '../data/journalVersions.js';
 import { orderJournalPages } from '../data/pages.js';
 import { pageContent } from './pages.js';
 
@@ -28,13 +28,9 @@ router.get('/:journalId', requireAuthentication, async (req, res) => {
 router.get('/:journalId/:versionId/:pageId', requireAuthentication, async (req, res) => {
   try {
     const journal = await getEditableJournal(req.session.user._id, req.params.journalId, req.session.user.username);
-    const version = await getJournalVersion(req.params.journalId, req.params.versionId);
-    const snapshotPages = version.content?.pages;
-    if (!Array.isArray(snapshotPages)) {
-      throw new Error('Stored journal version is invalid');
-    }
-    const page = snapshotPages.find((snapshotPage) => (snapshotPage._id?.toString() === req.params.pageId));
-    if (!page) throw 'Journal page version not found';
+    const {version, page} = await getJournalVersionPage(
+      req.params.journalId, req.params.versionId, req.params.pageId
+    );
 
     return res.render('journalVersion/page', {
       title: `${page.title} - Version ${version.versionNumber}`,
