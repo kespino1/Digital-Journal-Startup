@@ -105,13 +105,26 @@ const checkVersion = (submitted) => {
   return version;
 };
 
+const pageDateFormat = new Intl.DateTimeFormat('en-US', {dateStyle: 'medium'});
+
 export const listJournalPages = async (journalId) => {
   const collection = await pages();
   const items = await collection.find(
     {journalId: new ObjectId(checkId(journalId, 'journal id'))},
-    {projection: {title: 1, pageNumber: 1}}
+    {projection: {title: 1, pageNumber: 1, createdAt: 1, elements: {$elemMatch: {type: 'text'}}}}
   ).sort({pageNumber: 1, _id: 1}).toArray();
-  return items.map((page) => ({...page, _id: page._id.toString()}));
+  return items.map(({_id, title, pageNumber, createdAt, elements}) => {
+    const text = elements?.[0]?.content;
+    const preview = typeof text === 'string' ? text.trim().replace(/\s+/g, ' ') : '';
+    const characters = [...preview];
+    return {
+      _id: _id.toString(),
+      title,
+      pageNumber,
+      createdAtLabel: createdAt instanceof Date ? pageDateFormat.format(createdAt) : '',
+      preview: characters.length > 160 ? characters.slice(0, 160).join('') + '…' : preview
+    };
+  });
 };
 
 export const getJournalPage = async (journalId, pageId) => {

@@ -1,0 +1,63 @@
+<details class="journal-settings" id="journal-settings"{{#if settingsOpen}} open{{/if}}>
+  <summary class="journal-icon-button" aria-label="Journal settings">
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M9 3h6l.6 2.9 2.5 1.5 2.8-.8 2 3.5-2.2 2v2.8l2.2 2-2 3.5-2.8-.8-2.5 1.5L15 24H9l-.6-2.9-2.5-1.5-2.8.8-2-3.5 2.2-2v-2.8l-2.2-2 2-3.5 2.8.8 2.5-1.5Z" transform="translate(1.2 -0.1) scale(.9)"/>
+      <circle cx="12" cy="12" r="3.1"/>
+    </svg>
+  </summary>
+  <section class="journal-settings-popup" aria-labelledby="journal-settings-title">
+    <div class="journal-settings-heading">
+      <h2 id="journal-settings-title">Journal settings</h2>
+      <button type="button" class="journal-icon-button settings-close" aria-label="Close journal settings" hidden>×</button>
+    </div>
+    <h3>Add a user to this journal</h3>
+    <form action="/journals/{{journal._id}}/share" method="POST" class="settings-add-user">
+      <label for="share-username" class="visually-hidden">Username</label>
+      <input type="text" id="share-username" name="share-username" placeholder="Enter username"
+        value="{{shareUsername}}" required />
+      <button type="submit">Add user</button>
+    </form>
+    {{#if shareError}}<p class="error" role="alert">{{shareError}}</p>{{/if}}
+    <p class="settings-hint">Added users can edit this journal.</p>
+    {{#if editors}}
+      <ul class="journal-editors" aria-label="Journal editors">
+        {{#each editors}}
+          <li>
+            <strong>@{{username}}</strong>
+            <span>Can edit</span>
+            <form method="POST" action="/journals/{{../journal._id}}/deleteShare">
+              <input type="hidden" name="share-username" value="{{username}}" />
+              <button type="submit" class="journal-icon-button" aria-label="Remove editing access for {{username}}">×</button>
+            </form>
+          </li>
+        {{/each}}
+      </ul>
+      <p class="settings-hint">Removing editing access keeps viewing access.</p>
+    {{/if}}
+
+    <details class="settings-details"{{#if detailsError}} open{{/if}}>
+      <summary>Edit journal details</summary>
+      {{#if detailsError}}<p class="error" role="alert">{{detailsError}}</p>{{/if}}
+      <form method="POST" action="/journals/{{journal._id}}/edit">
+        <input type="hidden" name="fromSettings" value="1" />
+        <input type="hidden" name="editVersion" value="{{settingsDetails.editVersion}}" />
+        <label for="settings-title">Journal title</label>
+        <input id="settings-title" name="title" value="{{settingsDetails.title}}" required{{#if detailsConflict}} readonly{{/if}} />
+        <label for="settings-description">Description</label>
+        <textarea id="settings-description" name="description" rows="3"{{#if detailsConflict}} readonly{{/if}}>{{settingsDetails.description}}</textarea>
+        <label for="settings-tags">Tags (comma-separated)</label>
+        <input id="settings-tags" name="tags" value="{{settingsDetails.tags}}"{{#if detailsConflict}} readonly{{/if}} />
+        {{#if detailsConflict}}
+          <a class="settings-reload" href="/journals/{{journal._id}}?settings=1">Open latest version</a>
+        {{else}}
+          <button type="submit">Save changes</button>
+        {{/if}}
+      </form>
+    </details>
+
+    <div class="settings-delete">
+      <a href="/journals/{{journal._id}}/delete">Delete journal</a>
+    </div>
+  </section>
+</details>
+<script src="/public/js/journal-settings.js" defer></script>
