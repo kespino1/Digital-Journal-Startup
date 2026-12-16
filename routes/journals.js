@@ -8,6 +8,9 @@ import { requireAuthentication } from '../middleware.js';
 import { loadJournalPages, registerPageRoutes } from './pages.js';
 import {searchOwnedJournals} from '../data/search.js';
 
+import {listJournalPages, getJournalPage} from '../data/pages.js';
+import {makeJournalBackup, renderJournalExport} from '../data/journalExport.js';
+
 const router = Router();
 
 const renderJournalError = (res, error) => {
@@ -161,6 +164,24 @@ const renderJournal = async (req, res, status = 200, feedback = {}) => {
 };
 
 router.get('/:journalId', (req, res) => renderJournal(req, res));
+
+// only the owner can download a complete copy of a journal
+router.get('/:journalId/export/:format', requireJournalOwner, async (req, res) => {
+  const {format} = req.params;
+  if (!['html', 'json'].includes(format)) return renderJournalError(res, 'Choose HTML or JSON.');
+  try {
+    const {journal} = res.locals;
+    const ordered = await listJournalPages(journal._id, journal.pageOrder);
+    const pages = await Promise.all(ordered.map(page => getJournalPage(journal._id, page._id)));
+    const backup = makeJournalBackup(journal, pages);
+    res.set('Cache-Control', 'private, no-store');
+    res.set('X-Content-Type-Options', 'nosniff');
+    res.attachment(`journal-${journal._id}.${format}`);
+    return res.type(format).send(format === 'json' ? JSON.stringify(backup, null, 2) : renderJournalExport(backup));
+  } catch (error) {
+    return renderJournalError(res, error);
+  }
+});
 
 router.route('/:journalId/edit')
   .get(requireJournalOwner, (req, res) => renderJournalForm(res))

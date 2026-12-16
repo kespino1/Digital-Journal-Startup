@@ -86,6 +86,15 @@
       </form>
     </details>
 
+    <details class="settings-details">
+      <summary>Backup and export</summary>
+      <p class="settings-hint">Download a copy of your journal and its pages. Keep private exports somewhere safe.</p>
+      <div class="journal-actions">
+        <a class="journal-primary-link" href="/journals/{{journal._id}}/export/html">Download HTML</a>
+        <a class="journal-primary-link" href="/journals/{{journal._id}}/export/json">Download JSON backup</a>
+      </div>
+    </details>
+
     <div class="settings-delete">
       <a href="/journals/{{journal._id}}/delete">Delete journal</a>
     </div>
