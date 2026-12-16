@@ -645,6 +645,7 @@ summary:focus-visible {
 
 .journal-settings-heading {
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-start;
   justify-content: space-between;
   gap: 0.25rem;
@@ -663,6 +664,7 @@ summary:focus-visible {
 
 .settings-close {
   flex: none;
+  margin-inline-start: auto;
   border-color: transparent;
 }
 
@@ -694,7 +696,7 @@ summary:focus-visible {
 
 .journal-editors li {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: 0.45rem 0.8rem;
   border-top: 1px solid var(--line);
@@ -707,6 +709,13 @@ summary:focus-visible {
 
 .journal-editors strong {
   color: var(--blue);
+}
+
+.journal-editors form {
+  display: flex;
+  grid-column: 1 / -1;
+  flex-wrap: wrap;
+  gap: 0.45rem;
 }
 
 .journal-editors button {
@@ -884,6 +893,19 @@ main .settings-delete a:hover {
 }
 
 @media (max-width: 42rem) {
+  .journal-detail-heading {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .journal-detail-controls {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+
+  .journal-popover {
+    box-sizing: border-box;
+  }
+
   .journal-history-toggle {
     width: 2.75rem;
     justify-content: center;

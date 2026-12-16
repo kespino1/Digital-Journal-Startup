@@ -65,22 +65,30 @@ const journalComments = (comments = {}) => {
   }));
 };
 
-const withStringIds = (journal) => ({
-  ...journal,
-  _id: journal._id.toString(),
-  userId: journal.userId.toString(),
-  title: journal.title,
-  privacy: journal.privacy ?? 'private',
-  allowComments: journal.allowComments !== false,
-  editVersion: journal.editVersion ?? 0,
-  createdAtLabel: journalDateFormat.format(journal.createdAt),
-  tags: (journal.tags ?? []).map((tag) => ({
-    ...tag,
-    _id: tag._id.toString(),
-    userId: tag.userId.toString()
-  })),
-  comments: journalComments(journal.comments)
-});
+const withStringIds = (journal) => {
+  const createdAt = journal.createdAt instanceof Date && !Number.isNaN(journal.createdAt.getTime())
+    ? journal.createdAt
+    : journal._id.getTimestamp();
+
+  return {
+    ...journal,
+    _id: journal._id.toString(),
+    userId: journal.userId.toString(),
+    title: journal.title ?? journal.name,
+    privacy: journal.privacy ?? 'private',
+    allowComments: journal.allowComments !== false,
+    editVersion: journal.editVersion ?? 0,
+    createdAt,
+    createdAtLabel: journalDateFormat.format(createdAt),
+    tags: (journal.tags ?? []).map((tag) => ({
+      ...tag,
+      name: typeof tag.name === 'string' ? normalizeTagName(tag.name) : tag.name,
+      _id: tag._id.toString(),
+      userId: tag.userId.toString()
+    })),
+    comments: journalComments(journal.comments)
+  };
+};
 
 export const createJournal = async (
   userId, title, description = '', privacy = 'private', tagInput = '', createdAt = new Date()
@@ -343,7 +351,7 @@ const buildJournalTags = (input, userId, existingTags = []) => {
 
   //normalized input tags
   const names = input.split(',')
-    .map((name) => name.trim().normalize('NFC').toLowerCase())
+    .map(normalizeTagName)
     .filter(Boolean);
 
   if (names.length > 20) throw 'A journal can have at most 20 tags';
@@ -354,13 +362,12 @@ const buildJournalTags = (input, userId, existingTags = []) => {
     if (name.length > 40) throw 'Tag names must be 40 characters or fewer';
 
     //add unique keys to seen
-    const key = normalizeTagName(name);
-    if (seen.has(key)) return [];
-    seen.add(key);
+    if (seen.has(name)) return [];
+    seen.add(name);
 
     // if the key is old, add it, otherwise make a new tag object
-    const existing = existingNormalized.get(key);
-    return [existing ?? {
+    const existing = existingNormalized.get(name);
+    return [existing ? {...existing, name} : {
       _id: new ObjectId(),
       userId: new ObjectId(checkId(userId, 'user id')),
       name,

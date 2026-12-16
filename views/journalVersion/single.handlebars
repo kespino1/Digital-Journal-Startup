@@ -15,7 +15,7 @@
 {{#if canEditJournalPages}}
   <details>
     <summary>Restore this version</summary>
-    <p>This replaces the current journal and pages. The current state will first be saved as a new version.</p>
+    <p>This restores journal details and pages after saving the current state as a new version. Visibility and comments are controlled in Journal settings.</p>
     <form method="POST" action="/journalVersion/{{journal._id}}/{{version._id}}/restore">
       <button type="submit">Confirm restore</button>
     </form>
@@ -25,7 +25,7 @@
 <h2>Pages</h2>
 <ol>
   {{#each pages}}
-    <li value="{{pageNumber}}">
+    <li>
       <a href="/journalVersion/{{../journal._id}}/{{../version._id}}/{{_id}}">{{title}}</a>
     </li>
   {{else}}
