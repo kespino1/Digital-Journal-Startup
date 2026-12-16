@@ -20,7 +20,8 @@ const renderProfile = async (req, res, status = 200, feedback = {}) => {
 
 // GET /
 router.route('/').get(async (req, res) => {
-  res.render('home', { title: 'Digital Journal' });
+  if (req.session.user) return res.redirect('/journals');
+  return res.render('home', { title: 'Digital Journal' });
 });
 
 router
@@ -83,7 +84,7 @@ router
     try {
       const user = await signInUser(username, password);
       req.session.user = { _id: user._id, username: user.username };
-      return res.redirect('/profile');
+      return res.redirect('/journals');
     } catch (e) {
       if (typeof e !== 'string') {
         return res.status(500).render('error', { title: 'Error', error: 'Internal Server Error' });

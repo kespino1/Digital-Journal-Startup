@@ -7,11 +7,16 @@ export const requestLogger = (req, res, next) => {
 
 export const exposeUser = (req, res, next) => {
   res.locals.user = req.session.user;
+  res.locals.navNewJournal = /^\/journals\/new\/?$/i.test(req.path);
+  res.locals.navProfile = /^\/profile(?:\/|$)/i.test(req.path);
+  res.locals.navJournalList = /^\/journals\/?$/i.test(req.path);
+  res.locals.navJournals = /^\/journals(?:\/|$)|^\/journalVersion(?:\/|$)/i.test(req.path)
+    && !res.locals.navNewJournal;
   next();
 };
 
 export const redirectIfAuthenticated = (req, res, next) => {
-  if (req.session.user) return res.redirect('/profile');
+  if (req.session.user) return res.redirect('/journals');
   next();
 };
 

@@ -40,6 +40,34 @@ export const addUserPermission = async (journalId, username, perm) => {
   return await shareLinkCollection.findOne({_id: insertInfo.insertedId});
 };
 
+export const grantJournalEditing = async (journalId, username, ownerUsername) => {
+  const journalObjectId = new ObjectId(checkId(journalId, 'journal id'));
+  const requestedName = checkUsername(
+    typeof username === 'string' ? username.trim().replace(/^@/, '') : username
+  );
+  if (requestedName.toLowerCase() === ownerUsername.toLowerCase()) {
+    throw 'You already own this journal.';
+  }
+
+  const usersCollection = await users();
+  const user = await usersCollection.findOne(usernameMatches(requestedName));
+  if (!user) throw 'That username could not be found.';
+
+  const collection = await shareLinks();
+  const existing = await collection.updateMany(
+    {journalId: journalObjectId, ...usernameMatches(user.username)},
+    {$set: {permission: 'edit'}}
+  );
+  if (existing.matchedCount) return;
+
+  // concurrent grants for this journal and account use the same record
+  await collection.updateOne(
+    {_id: `${journalObjectId}:${user._id}`},
+    {$set: {journalId: journalObjectId, username: user.username, permission: 'edit'}},
+    {upsert: true}
+  );
+};
+
 export const getUserPermission = async (journalId, username) => {
   checkId(journalId);
   username = checkUsername(username, 'username');
@@ -95,7 +123,7 @@ export const updateUserPermission = async (journalId, username, perm) => {
     if (!journal) throw `Journal with ID ${journalId} does not exist`;
 
     const shareLinkCollection = await shareLinks();
-    const updateInfo = await shareLinkCollection.updateOne(
+    const updateInfo = await shareLinkCollection.updateMany(
       {
         journalId: new ObjectId(journalId),
         ...usernameMatches(user.username)

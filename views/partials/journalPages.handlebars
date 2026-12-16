@@ -1,12 +1,18 @@
-<section aria-labelledby="journal-pages-heading">
-  <h2 id="journal-pages-heading">Pages</h2>
+<section aria-labelledby="journal-pages-heading" class="journal-entries">
+  <h2 id="journal-pages-heading" class="visually-hidden">Pages</h2>
   {{#if canEditJournalPages}}
-    <p><a href="/journals/{{journal._id}}/pages/new">New page</a></p>
+    <p><a class="journal-primary-link" href="/journals/{{journal._id}}/pages/new">
+      <span aria-hidden="true">+</span> New page
+    </a></p>
   {{/if}}
   {{#if journalPages}}
-    <ol>
+    <ol class="journal-entry-list">
       {{#each journalPages}}
-        <li value="{{pageNumber}}"><a href="/journals/{{../journal._id}}/{{_id}}">{{title}}</a></li>
+        <li class="journal-entry">
+          <h3><a href="/journals/{{../journal._id}}/{{_id}}">{{title}}</a></h3>
+          {{#if createdAtLabel}}<p class="journal-row-date">{{createdAtLabel}}</p>{{/if}}
+          {{#if preview}}<p>{{preview}}</p>{{/if}}
+        </li>
       {{/each}}
     </ol>
   {{else}}

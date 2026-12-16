@@ -1,5 +1,3 @@
-<p><a href="/journals">Your Journals</a></p>
-
 {{#if confirmDelete}}
   <h1>Delete {{journal.title}}?</h1>
   <p>This removes the journal from your library.</p>
@@ -8,78 +6,30 @@
     <a href="/journals/{{journal._id}}">Cancel</a>
   </form>
 {{else}}
-  <h1>{{journal.title}}</h1>
-  <p><span class="journal-visibility">{{journal.privacy}}</span></p>
-  {{#if journal.description}}<p class="journal-description">{{journal.description}}</p>{{/if}}
-  {{#if journal.tags}}
-  <ul class="tag-list">
-    {{#each journal.tags}}
-      <li class="tag-chip">{{name}}</li>
-    {{/each}}
-  </ul>
-{{/if}}
-  {{#if isOwner}}
-    <div class="journal-actions">
-      <a href="/journals/{{journal._id}}/edit">Edit journal</a>
-      <a href="/journals/{{journal._id}}/delete">Delete journal</a>
+  <div class="journal-detail-heading">
+    <div>
+      <div class="journal-title-line">
+        <h1>{{journal.title}}</h1>
+        {{#if journal.tags}}
+          <ul class="tag-list journal-title-tags" aria-label="Tags">
+            {{#each journal.tags}}<li class="tag-chip">{{name}}</li>{{/each}}
+          </ul>
+        {{/if}}
+      </div>
+      {{#if journal.description}}<p class="journal-description">{{journal.description}}</p>{{/if}}
+      <span class="journal-visibility">{{journal.privacy}}</span>
     </div>
 
-    <section class="journal-discussion" aria-labelledby="comments-heading">
-      <h2 id="share-heading"> Edit User Permissions </h2>
-      <form id="share-form" action="/journals/{{journal._id}}/share" method="POST">
-        <label for="share-username"> Username </label>
-        <input type="text" id="share-username" name="share-username" value="{{commentText}}" required />
-
-        <label for="share-perm"> Permissions </label>
-        <select id="share-perm" name="share-perm">
-          <option value="edit"> Edit </option>
-          <option value="view"> View </option>
-        </select>
-
-        <button type="submit"> Add Permissions </button>
-      </form>
-    </section>
-
-    {{#if shareError}}
-      <p class="error" role="alert">{{shareError}}</p>
+    {{#if canEditJournalPages}}
+      <div class="journal-detail-controls">
+        {{> journalHistory}}
+        {{#if isOwner}}{{> journalSettings}}{{/if}}
+      </div>
+      <script src="/public/js/journal-popovers.js" defer></script>
     {{/if}}
-
-    <section class="journal-share" aria-labelledby="permissions-heading">
-      <h2 id="permissions-heading">Current User Permissions</h2>
-      <ul>
-        {{#each permissions}}
-          <li>{{username}} - {{permission}}</li>
-
-          <form method="POST" action="/journals/{{../journal._id}}/editShare" class="journal-actions"> 
-            <input type="hidden" name="share-username" value="{{username}}" />
-            <label for="edit-perm"> Change Permissions </label>
-            <select id="edit-perm" name="edit-perm">
-              <option value="edit"> Edit </option>
-              <option value="view"> View </option>
-            </select>
-            <button type="submit"> Edit Permissions </button>
-          </form>
-
-          <form method="POST" action="/journals/{{../journal._id}}/deleteShare" class="journal-actions">
-            <input type="hidden" name="share-username" value="{{username}}" />
-            <button type="submit" class="journal-delete"> Delete Permissions </button>
-          </form>
-        {{/each}}
-      </ul>
-    </section>
-
-  {{/if}}
+  </div>
 
   {{> journalPages}}
-  {{#if canEditJournalPages}}
-    <div class="journal-actions">
-      <a href="/journalVersion/{{journal._id}}">View History</a>
-      <form method="POST" action="/journalVersion/{{journal._id}}/save">
-        <button type="submit">Save Journal Version</button>
-      </form>
-    </div>
-  {{/if}}
-
   {{#if showComments}}
     <section class="journal-discussion" aria-labelledby="comments-heading">
       <h2 id="comments-heading">Comments</h2>

@@ -2,7 +2,8 @@ import { Router } from 'express';
 import {
   addComment, createJournal, deleteJournal, deleteJournalComment, getReadableJournal, journalEditConflict, listOwnedJournals, updateJournal
 } from '../data/journals.js';
-import { addUserPermission, getAllJournalPermissions, getUserPermission, removeUserPermission, updateUserPermission } from '../data/shareLink.js';
+import { getAllJournalPermissions, getUserPermission, grantJournalEditing, updateUserPermission } from '../data/shareLink.js';
+import { getJournalVersions } from '../data/journalVersions.js';
 import { requireAuthentication } from '../middleware.js';
 import { loadJournalPages, registerPageRoutes } from './pages.js';
 
@@ -183,19 +184,40 @@ router.route('/new')
     }
   });
 
-router.route('/:journalId').get(async (req, res) => {
+const journalSettingsUrl = (journalId) => `/journals/${journalId}?settings=1`;
+
+const renderJournal = async (req, res, status = 200, feedback = {}) => {
+  const {journal, isOwner, canEditJournalPages} = res.locals;
   try {
-    const permissions = res.locals.isOwner
-      ? await getAllJournalPermissions(req.params.journalId)
-      : [];
-    return loadJournalPages(req, res, () => res.render('journal/single', {
-      title: res.locals.journal.title,
-      permissions
+    const recentVersionLimit = 5;
+    const [permissions, versions] = await Promise.all([
+      isOwner ? getAllJournalPermissions(journal._id) : [],
+      canEditJournalPages ? getJournalVersions(journal._id, recentVersionLimit + 1) : []
+    ]);
+    const editors = permissions.filter(({permission}) => permission === 'edit');
+    return await loadJournalPages(req, res, () => res.status(status).render('journal/single', {
+      title: journal.title,
+      editors,
+      recentVersions: versions.slice(0, recentVersionLimit),
+      moreVersions: versions.length > recentVersionLimit,
+      historyOpen: canEditJournalPages && ['1', 'saved', 'error'].includes(req.query.history),
+      versionSaved: req.query.history === 'saved',
+      versionSaveError: req.query.history === 'error',
+      settingsOpen: isOwner && (req.query.settings === '1' || status >= 400),
+      settingsDetails: {
+        title: journal.title,
+        description: journal.description,
+        tags: (journal.tags ?? []).map(({name}) => name).join(', '),
+        editVersion: journal.editVersion
+      },
+      ...feedback
     }));
   } catch (error) {
     return renderJournalError(res, error);
   }
-});
+};
+
+router.get('/:journalId', (req, res) => renderJournal(req, res));
 
 router.route('/:journalId/edit')
   .get(requireJournalOwner, (req, res) => renderJournalForm(res))
@@ -204,8 +226,23 @@ router.route('/:journalId/edit')
 
     try {
       const journal = await updateJournal(req.session.user._id, req.params.journalId, body);
-      return res.redirect(303, `/journals/${journal._id}`);
+      return res.redirect(303, body.fromSettings === '1'
+        ? journalSettingsUrl(journal._id)
+        : `/journals/${journal._id}`);
     } catch (error) {
+      if (body.fromSettings === '1' && typeof error === 'string' && error !== 'Journal not found') {
+        const conflict = error === journalEditConflict;
+        return renderJournal(req, res, conflict ? 409 : 400, {
+          detailsError: error,
+          detailsConflict: conflict,
+          settingsDetails: {
+            title: typeof body.title === 'string' ? body.title : '',
+            description: typeof body.description === 'string' ? body.description : '',
+            tags: typeof body.tags === 'string' ? body.tags : '',
+            editVersion: body.editVersion
+          }
+        });
+      }
       if (error === journalEditConflict) return renderJournalForm(res, body, error, 409);
       if (typeof error === 'string' && error !== 'Journal not found') {
         return renderJournalForm(res, body, error);
@@ -241,10 +278,10 @@ router.post(['/:journalId/comments', '/:journalId/comments/complete'], async (re
     const message = status === 400 ? error : 'Could not add comment.';
     if (asynchronous) return res.status(status).json({error: message});
     if (status !== 400) return renderJournalError(res, error);
-    return loadJournalPages(req, res, () => res.status(400).render('journal/single', {
-      title: res.locals.journal.title, commentError: message,
+    return renderJournal(req, res, 400, {
+      commentError: message,
       commentText: typeof comment === 'string' ? comment : ''
-    }));
+    });
   }
 });
 
@@ -259,56 +296,28 @@ router.post('/:journalId/comments/:commentId/delete', requireJournalOwner, async
 });
 
 router.post('/:journalId/share', requireJournalOwner, async (req, res) => {
-  const {'share-username': username, 'share-perm': perm} = req.body;
-
+  const username = req.body?.['share-username'];
   try {
-    await addUserPermission(req.params.journalId, username, perm);
-    return res.redirect(303, `/journals/${req.params.journalId}`);
+    await grantJournalEditing(res.locals.journal._id, username, req.session.user.username);
+    return res.redirect(303, journalSettingsUrl(res.locals.journal._id));
   } catch (error) {
     const status = typeof error === 'string' ? 400 : 500;
-    const shareError = status === 400 ? error : 'Could not update permission.';
-    try {
-      const permissions = await getAllJournalPermissions(req.params.journalId);
-      return res.status(status).render('journal/single', {title: res.locals.journal.title, shareError, permissions});
-    } catch (permissionsError) {
-      return renderJournalError(res, permissionsError);
-    }
+    return renderJournal(req, res, status, {
+      shareError: status === 400 ? error : 'Could not add this user.',
+      shareUsername: typeof username === 'string' ? username : ''
+    });
   }
 });
 
 router.post('/:journalId/deleteShare', requireJournalOwner, async (req, res) => {
-  const {'share-username': username} = req.body;
-
   try {
-    await removeUserPermission(req.params.journalId, username);
-    return res.redirect(303, `/journals/${req.params.journalId}`);
+    await updateUserPermission(res.locals.journal._id, req.body?.['share-username'], 'view');
+    return res.redirect(303, journalSettingsUrl(res.locals.journal._id));
   } catch (error) {
     const status = typeof error === 'string' ? 400 : 500;
-    const shareError = status === 400 ? error : 'Could not update permissions.';
-    try {
-      const permissions = await getAllJournalPermissions(req.params.journalId);
-      return res.status(status).render('journal/single', {title: res.locals.journal.title, shareError, permissions});
-    } catch (permissionsError) {
-      return renderJournalError(res, permissionsError);
-    }
-  }
-});
-
-router.post('/:journalId/editShare', requireJournalOwner, async (req, res) => {
-  const {'share-username': username, 'edit-perm': perm} = req.body;
-
-  try {
-    await updateUserPermission(req.params.journalId, username, perm);
-    return res.redirect(303, `/journals/${req.params.journalId}`);
-  } catch (error) {
-    const status = typeof error === 'string' ? 400 : 500;
-    const shareError = status === 400 ? error : 'Could not update permissions.';
-    try {
-      const permissions = await getAllJournalPermissions(req.params.journalId);
-      return res.status(status).render('journal/single', {title: res.locals.journal.title, shareError, permissions});
-    } catch (permissionsError) {
-      return renderJournalError(res, permissionsError);
-    }
+    return renderJournal(req, res, status, {
+      shareError: status === 400 ? error : 'Could not remove editing access.'
+    });
   }
 });
 

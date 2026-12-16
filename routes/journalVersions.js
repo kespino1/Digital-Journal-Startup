@@ -67,6 +67,9 @@ router.get('/:journalId/:versionId', requireAuthentication, async (req, res) => 
       journal,
       version,
       snapshotJournal,
+      historyUrl: req.query.from === 'journal'
+        ? `/journals/${journal._id}?history=1`
+        : `/journalVersion/${journal._id}`,
       pages: snapshotPages.map((page) => ({...page, _id: page._id.toString()})),
       canEditJournalPages: true
     });
@@ -79,11 +82,17 @@ router.get('/:journalId/:versionId', requireAuthentication, async (req, res) => 
 
 router.post('/:journalId/save', requireAuthentication, async (req, res) => {
   try {
-    await getEditableJournal(req.session.user._id, req.params.journalId, req.session.user.username);
-    await addJournalVersion(req.params.journalId);
-    return res.redirect(303, `/journalVersion/${req.params.journalId}`);
+    const journal = await getEditableJournal(req.session.user._id, req.params.journalId, req.session.user.username);
+    await addJournalVersion(journal._id);
+    const destination = req.body?.fromHistory === '1'
+      ? `/journals/${journal._id}?history=saved`
+      : `/journalVersion/${journal._id}`;
+    return res.redirect(303, destination);
   } catch (error) {
     const status = error === 'Journal not found' ? 404 : typeof error === 'string' ? 400 : 500;
+    if (status !== 404 && req.body?.fromHistory === '1') {
+      return res.redirect(303, `/journals/${req.params.journalId}?history=error`);
+    }
     const message = status === 500 ? 'Could not save journal version.' : error;
     return res.status(status).render('error', {title: 'Journal version error', error: message});
   }
