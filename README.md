@@ -10,7 +10,6 @@ Digital Journal is a CS 546 Web Programming project by Katherine Espinoza, Samee
 
    ```sh
    npm install --no-package-lock
-   npm run seed
    npm start
    ```
 
