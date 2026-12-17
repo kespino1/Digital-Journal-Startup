@@ -1,0 +1,47 @@
+<h1>Shared</h1>
+<p>View shared journals and manage who has access to your journals.</p>
+<section aria-labelledby="shared-with-heading">
+  <h2 id="shared-with-heading">Shared with you</h2>
+  {{#if sharedWithYou}}
+    <ul class="journal-list journal-rows">
+      {{#each sharedWithYou}}
+        <li class="journal-card">
+          <h2><a href="/journals/{{_id}}">{{title}}</a></h2>
+          <p class="journal-row-date">Shared by @{{owner}} · {{#if canEdit}}Editor{{else}}Viewer{{/if}}</p>
+          {{#if description}}<p>{{description}}</p>{{/if}}
+        </li>
+      {{/each}}
+    </ul>
+  {{else}}<p>No journals have been shared with you.</p>{{/if}}
+</section>
+<section aria-labelledby="shared-by-heading">
+  <h2 id="shared-by-heading">Shared by you</h2>
+  {{#if sharedByYou}}
+    <ul class="journal-list journal-rows">
+      {{#each sharedByYou}}
+        <li class="journal-card">
+          <h2><a href="/journals/{{_id}}">{{title}}</a></h2>
+          {{#if description}}<p>{{description}}</p>{{/if}}
+          <details class="settings-details">
+            <summary>Manage collaborators ({{collaborators.length}})</summary>
+            {{#each collaborators}}
+              <form method="POST" action="/shared/{{../_id}}/permission" data-shared-permission>
+                <input type="hidden" name="username" value="{{username}}" />
+                <label for="permission-{{../_id}}-{{@index}}">@{{username}}</label>
+                <select id="permission-{{../_id}}-{{@index}}" name="permission">
+                  <option value="edit"{{#if canEdit}} selected{{/if}}>Editor</option>
+                  <option value="view"{{#unless canEdit}} selected{{/unless}}>Viewer</option>
+                </select>
+                <div class="journal-actions">
+                  <button type="submit">Save permission</button>
+                  <button type="submit" name="remove" value="1" class="journal-delete" data-remove-access>Remove access</button>
+                </div>
+              </form>
+            {{/each}}
+          </details>
+        </li>
+      {{/each}}
+    </ul>
+  {{else}}<p>You have not shared any journals.</p>{{/if}}
+</section>
+<script src="/public/js/shared.js" defer></script>
